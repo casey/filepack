@@ -20,6 +20,8 @@ use super::*;
 pub enum Tag {
   /// BLAKE3 hash of a file or directory.
   Hash,
+  /// Invite that can be redeemed for a session.
+  Invite,
   /// Fingerprint identifying a package by its content.
   Package,
   /// Private key.
@@ -28,6 +30,8 @@ pub enum Tag {
   Public,
   /// Hash of a revision.
   Revision,
+  /// Session cookie value.
+  Session,
   /// Signature over a package.
   Signature,
   /// Signed bearer token for server authentication.
@@ -38,10 +42,12 @@ impl Tag {
   pub(crate) fn name(self) -> &'static str {
     match self {
       Self::Hash => "hash",
+      Self::Invite => "invite",
       Self::Package => "package fingerprint",
       Self::Private => "private key",
       Self::Public => "public key",
       Self::Revision => "revision hash",
+      Self::Session => "session",
       Self::Signature => "signature",
       Self::Token => "token",
     }

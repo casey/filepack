@@ -7,10 +7,43 @@ pub(crate) struct ServerConfig {
 }
 
 impl ServerConfig {
+  pub(crate) fn is_secure(&self) -> bool {
+    self
+      .url
+      .as_ref()
+      .is_some_and(|url| url.scheme() == "https" || url.host_str() == Some("localhost"))
+  }
+
   pub(crate) fn mount(&self, name: &str) -> Option<&Mount> {
     self
       .mounts
       .iter()
       .find(|mount| mount.name.as_deref() == Some(name))
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn is_secure() {
+    #[track_caller]
+    fn case(url: Option<&str>, expected: bool) {
+      assert_eq!(
+        ServerConfig {
+          domains: HashSet::new(),
+          mounts: Vec::new(),
+          url: url.map(|url| url.parse().unwrap()),
+        }
+        .is_secure(),
+        expected,
+      );
+    }
+
+    case(None, false);
+    case(Some("http://foo"), false);
+    case(Some("http://localhost"), true);
+    case(Some("https://foo"), true);
   }
 }

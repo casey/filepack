@@ -93,6 +93,12 @@ pub(crate) enum ServerError {
   HostNotAllowed { host: String },
   #[snafu(display("response invalid"))]
   InvalidResponse { source: http::Error },
+  #[snafu(display("invites require HTTPS"))]
+  InviteInsecure,
+  #[snafu(display("invite with label `{label}` already exists"))]
+  InviteLabelConflict { label: Line },
+  #[snafu(display("invite not found"))]
+  InviteNotFound,
   #[snafu(display("key {key} not found"))]
   KeyNotFound { key: PublicKey },
   #[snafu(display("package {fingerprint} license text {index} not found"))]
@@ -301,6 +307,7 @@ impl ServerError {
       | Self::HashParse { .. }
       | Self::HistoryByFingerprint { .. }
       | Self::HostMissing
+      | Self::InviteInsecure
       | Self::NumberParse { .. }
       | Self::RevisionParse { .. }
       | Self::PackageMetadataDecode { .. }
@@ -325,6 +332,7 @@ impl ServerError {
       | Self::ColophonNotFound { .. }
       | Self::DirectoryNotFound { .. }
       | Self::FileNotFound { .. }
+      | Self::InviteNotFound
       | Self::KeyNotFound { .. }
       | Self::LicenseTextNotFound { .. }
       | Self::MediaItemDoesNotExist { .. }
@@ -342,7 +350,7 @@ impl ServerError {
       | Self::RevisionNotFound { .. }
       | Self::SignatureNotFound => StatusCode::NOT_FOUND,
       Self::HostNotAllowed { .. } => StatusCode::MISDIRECTED_REQUEST,
-      Self::RevisionConflict { .. } => StatusCode::CONFLICT,
+      Self::InviteLabelConflict { .. } | Self::RevisionConflict { .. } => StatusCode::CONFLICT,
       Self::CrossOriginRequest | Self::WriteForbidden => StatusCode::FORBIDDEN,
     }
   }

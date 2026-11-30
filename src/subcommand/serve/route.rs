@@ -16,6 +16,7 @@ pub(crate) struct Route {
 impl Route {
   pub(crate) fn all(registry: &mut deco::Registry) -> Vec<Self> {
     vec![
+      api_create_invite_route(registry),
       api_delete_number_route(registry),
       api_file_route(registry),
       api_gc_route(registry),
@@ -40,6 +41,7 @@ impl Route {
       files_route(registry),
       home_route(registry),
       install_script_route(registry),
+      invite_route(registry),
       key_route(registry),
       license_route(registry),
       media_audio_item_route(registry),
@@ -61,9 +63,27 @@ impl Route {
       package_readme_route(registry),
       packages_route(registry),
       readme_route(registry),
+      redeem_invite_route(registry),
       static_asset_route(registry),
     ]
   }
+}
+
+/// Create invite.
+#[route(POST, "/api/invite")]
+pub(crate) async fn api_create_invite(
+  _: Authenticated,
+  server: ServerExtension,
+  server_config: ServerConfigExtension,
+  DecoRequest(request): DecoRequest<api::invite::Request, { MIB }>,
+) -> ServerResult<DecoResponse<api::invite::Response>> {
+  ensure!(server_config.is_secure(), server_error::InviteInsecure);
+
+  block_in_place(|| {
+    Ok(DecoResponse(api::invite::Response {
+      invite: server.create_invite(&request.label)?,
+    }))
+  })
 }
 
 /// Delete package with `number`.
@@ -307,7 +327,7 @@ pub(crate) async fn directory(
 
 /// Serve favicon.
 #[route(GET, "/favicon.ico")]
-pub(crate) async fn favicon() -> ServerResult<StaticAsset> {
+pub(crate) async fn favicon(_: Public) -> ServerResult<StaticAsset> {
   StaticAsset::get("favicon.svg")
 }
 
@@ -381,6 +401,23 @@ pub(crate) async fn home(
 #[route(GET, "/install.sh")]
 pub(crate) async fn install_script() -> ServerResult<StaticAsset> {
   StaticAsset::get("install.sh")
+}
+
+/// Display `invite`.
+///
+/// `invite`: Invite to redeem.
+#[route(GET, "/invite/{invite}")]
+pub(crate) async fn invite(
+  _: Public,
+  server: ServerExtension,
+  server_config: ServerConfigExtension,
+  Path(invite): Path<Invite>,
+) -> PageResult<InviteHtml> {
+  block_in_place(|| {
+    ensure!(server.has_invite(invite)?, server_error::InviteNotFound);
+
+    Ok(InviteHtml { invite }.page(server_config.url.clone()))
+  })
 }
 
 /// Display signatures made by `key`.
@@ -856,11 +893,23 @@ pub(crate) async fn readme(
   })
 }
 
+/// Redeem `invite` for a session.
+///
+/// `invite`: Invite to redeem.
+#[route(POST, "/invite/{invite}")]
+pub(crate) async fn redeem_invite(
+  _: Public,
+  server: ServerExtension,
+  invite: Path<Invite>,
+) -> Result<SessionRedirect, PageError> {
+  block_in_place(|| Ok(SessionRedirect(server.redeem_invite(*invite)?)))
+}
+
 /// Serve static asset at `path`.
 ///
 /// `path`: Path of the static asset.
 #[route(GET, "/static/{*path}")]
-pub(crate) async fn static_asset(path: Path<String>) -> ServerResult<StaticAsset> {
+pub(crate) async fn static_asset(_: Public, path: Path<String>) -> ServerResult<StaticAsset> {
   StaticAsset::get(&path)
 }
 
@@ -874,6 +923,9 @@ mod tests {
 
     assert!(api_gc_route(&mut schemas).endpoint.authenticated);
     assert!(!api_file_route(&mut schemas).endpoint.authenticated);
+
+    assert!(static_asset_route(&mut schemas).endpoint.public);
+    assert!(!api_file_route(&mut schemas).endpoint.public);
 
     assert_eq!(
       api_numbers_route(&mut schemas).endpoint.description,

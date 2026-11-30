@@ -328,6 +328,7 @@ impl TestRequestBuilder {
 struct TestServer {
   data_dir: Utf8PathBuf,
   router: Router,
+  server: Arc<Server>,
   #[expect(unused)]
   tempdir: TempDir,
 }
@@ -461,7 +462,7 @@ impl TestServerBuilder {
     let server = Arc::new(Server::with_data_dir(&data_dir, self.unstable).unwrap());
 
     let router = Serve::router(
-      server,
+      server.clone(),
       Arc::new(self.read_config),
       Arc::new(RedirectConfig::Disabled),
       Arc::new(ServerConfig {
@@ -476,6 +477,7 @@ impl TestServerBuilder {
     TestServer {
       data_dir,
       router,
+      server,
       tempdir,
     }
   }
@@ -1101,6 +1103,62 @@ fn corrupt_revision() {
         source: DecodeError::Malformed(MalformedError::Truncated),
       },
     )
+    .send();
+}
+
+#[test]
+fn create_invite_rejects_duplicate_label() {
+  let server = TestServer::builder()
+    .url("https://foo".parse().unwrap())
+    .build();
+
+  let request = api::invite::Request {
+    label: "bar".parse().unwrap(),
+  }
+  .encode_to_vec();
+
+  server
+    .post("/api/invite")
+    .body(&request)
+    .ignore_body()
+    .send();
+
+  server
+    .post("/api/invite")
+    .body(&request)
+    .status(StatusCode::CONFLICT)
+    .assert_body("invite with label `bar` already exists")
+    .send();
+}
+
+#[test]
+fn create_invite_rejects_missing_auth_header() {
+  let server = TestServer::builder()
+    .write_config(WriteConfig::Admin {
+      domain: "filepack.example".parse().unwrap(),
+      key: PrivateKey::generate().public_key(),
+    })
+    .build();
+
+  server
+    .post("/api/invite")
+    .status(StatusCode::UNAUTHORIZED)
+    .assert_body("missing authorization header")
+    .send();
+}
+
+#[test]
+fn create_invite_requires_https() {
+  TestServer::new()
+    .post("/api/invite")
+    .body(
+      api::invite::Request {
+        label: "foo".parse().unwrap(),
+      }
+      .encode_to_vec(),
+    )
+    .status(StatusCode::BAD_REQUEST)
+    .assert_body("invites require HTTPS")
     .send();
 }
 
@@ -2492,6 +2550,29 @@ fn install_script() {
   TestServer::new()
     .get("/install.sh")
     .assert_static("install.sh")
+    .send();
+}
+
+#[test]
+fn invite_not_found() {
+  TestServer::new()
+    .get(format!("/invite/{}", Invite::EXAMPLE))
+    .assert_error(StatusCode::NOT_FOUND, ServerError::InviteNotFound)
+    .send();
+}
+
+#[test]
+fn invite_page() {
+  let server = TestServer::new();
+
+  let invite = server
+    .server
+    .create_invite(&"foo".parse().unwrap())
+    .unwrap();
+
+  server
+    .get(format!("/invite/{invite}"))
+    .assert_page(InviteHtml { invite })
     .send();
 }
 
@@ -4928,6 +5009,73 @@ fn private_accepts_admin_token() {
 }
 
 #[test]
+fn private_accepts_session_for_safe_methods() {
+  let server = TestServer::builder()
+    .read_config(ReadConfig::Private {
+      domain: "filepack.example".parse().unwrap(),
+      key: PrivateKey::generate().public_key(),
+    })
+    .build();
+
+  let invite = server
+    .server
+    .create_invite(&"foo".parse().unwrap())
+    .unwrap();
+
+  let session = server.server.redeem_invite(invite).unwrap();
+
+  let cookie = format!("{}={session}", Session::COOKIE);
+
+  server
+    .get("/files")
+    .header(header::COOKIE, &cookie)
+    .assert_page(FilesHtml { files: Vec::new() })
+    .send();
+
+  server
+    .post("/api/missing")
+    .header(header::COOKIE, &cookie)
+    .status(StatusCode::UNAUTHORIZED)
+    .assert_body("missing authorization header")
+    .send();
+
+  for session in [Session::EXAMPLE, "foo"] {
+    server
+      .get("/files")
+      .header(header::COOKIE, format!("{}={session}", Session::COOKIE))
+      .status(StatusCode::UNAUTHORIZED)
+      .assert_body("missing authorization header")
+      .send();
+  }
+}
+
+#[test]
+fn private_allows_public_routes() {
+  let server = TestServer::builder()
+    .read_config(ReadConfig::Private {
+      domain: "filepack.example".parse().unwrap(),
+      key: PrivateKey::generate().public_key(),
+    })
+    .build();
+
+  server
+    .get("/favicon.ico")
+    .assert_static("favicon.svg")
+    .send();
+
+  server
+    .get("/static/page.css")
+    .assert_static("page.css")
+    .send();
+
+  server
+    .get("/invite/foo/bar")
+    .status(StatusCode::UNAUTHORIZED)
+    .assert_body("missing authorization header")
+    .send();
+}
+
+#[test]
 fn private_rejects_missing_header() {
   let server = TestServer::builder()
     .read_config(ReadConfig::Private {
@@ -5012,6 +5160,32 @@ fn readme_response() {
     "attachment; filename*=UTF-8''README",
     "application/octet-stream",
   );
+}
+
+#[test]
+fn redeem_invite() {
+  let server = TestServer::builder()
+    .read_config(ReadConfig::Private {
+      domain: "filepack.example".parse().unwrap(),
+      key: PrivateKey::generate().public_key(),
+    })
+    .build();
+
+  let invite = server
+    .server
+    .create_invite(&"foo".parse().unwrap())
+    .unwrap();
+
+  server
+    .post(format!("/invite/{invite}"))
+    .status(StatusCode::SEE_OTHER)
+    .assert_header(header::LOCATION, "/")
+    .send();
+
+  server
+    .post(format!("/invite/{invite}"))
+    .assert_error(StatusCode::NOT_FOUND, ServerError::InviteNotFound)
+    .send();
 }
 
 #[test]

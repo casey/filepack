@@ -58,6 +58,7 @@ mod forget;
 mod gc;
 mod hash;
 mod info;
+mod invite;
 mod json;
 mod key;
 mod keychain;

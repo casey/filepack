@@ -120,8 +120,10 @@ impl Reference {
     tag::<DisplayPrivateKey>(&mut deco, &mut hex, &tags);
     tag::<Fingerprint>(&mut deco, &mut hex, &tags);
     tag::<Hash>(&mut deco, &mut hex, &tags);
+    tag::<Invite>(&mut deco, &mut hex, &tags);
     tag::<PublicKey>(&mut deco, &mut hex, &tags);
     tag::<RevisionHash>(&mut deco, &mut hex, &tags);
+    tag::<Session>(&mut deco, &mut hex, &tags);
     tag::<Token>(&mut deco, &mut hex, &tags);
 
     let mut json = json::Registry::new();

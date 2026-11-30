@@ -6,6 +6,7 @@ pub enum Parameter {
   Fingerprint,
   Hash,
   Integer,
+  Invite,
   Ordinal,
   PackageIdentifier,
   PublicKey,

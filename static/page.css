@@ -43,8 +43,15 @@ a:not([href]) {
 }
 
 button, footer > a[download] {
+  background-color: transparent;
+  border-radius: var(--radius-small);
   border: 1px solid var(--border);
   color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875em;
+  padding: var(--space-half) var(--space-2);
+  text-decoration: none;
   transition: border-color var(--duration), color var(--duration);
 
   &:hover {
@@ -250,10 +257,7 @@ body > header > nav {
 
   button {
     align-self: center;
-    background-color: transparent;
     border-radius: 50%;
-    cursor: pointer;
-    font: inherit;
     font-size: 0.7em;
     height: 1.5em;
     padding: 0;

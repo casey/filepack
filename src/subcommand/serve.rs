@@ -1,15 +1,15 @@
 use {
   self::{
     error_chain::ErrorChain, host_port::HostPort, packages_query::PackagesQuery,
-    read_config::ReadConfig, redirect_config::RedirectConfig,
+    public_routes::PublicRoutes, read_config::ReadConfig, redirect_config::RedirectConfig,
     redirect_destination::RedirectDestination, scheme::Scheme, server_config::ServerConfig,
     spawn_config::SpawnConfig,
   },
   super::*,
   axum::{
     Router, body,
-    extract::{Path, Query, Request},
-    http::{HeaderValue, Method, Uri},
+    extract::{MatchedPath, Path, Query, Request},
+    http::{HeaderValue, Method, Uri, request::Parts},
     middleware::{self, Next},
     response::{IntoResponse, Redirect, Response},
     routing::get,
@@ -23,8 +23,8 @@ use {
     caches::DirCache,
   },
   templates::{
-    DirectoryHtml, FilesHtml, HistoryHtml, HomeHtml, ItemHtml, KeyHtml, MediaHtml, PackageHtml,
-    PackageTextHtml, PackagesHtml,
+    DirectoryHtml, FilesHtml, HistoryHtml, HomeHtml, InviteHtml, ItemHtml, KeyHtml, MediaHtml,
+    PackageHtml, PackageTextHtml, PackagesHtml,
   },
   tokio::{net::TcpListener, runtime, task::block_in_place},
   tower_http::set_header::SetResponseHeaderLayer,
@@ -35,6 +35,7 @@ pub(crate) use self::write_config::WriteConfig;
 mod error_chain;
 mod host_port;
 mod packages_query;
+mod public_routes;
 mod read_config;
 mod redirect_config;
 mod redirect_destination;
@@ -53,6 +54,7 @@ const SEC_FETCH_SITE: HeaderName = HeaderName::from_static("sec-fetch-site");
 static THREAD_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 type HostPortExtension = Extension<HostPort>;
+type PublicRoutesExtension = Extension<Arc<PublicRoutes>>;
 type ReadConfigExtension = Extension<Arc<ReadConfig>>;
 type RedirectConfigExtension = Extension<Arc<RedirectConfig>>;
 type SchemeExtension = Extension<Scheme>;
@@ -228,6 +230,34 @@ impl Serve {
     }
 
     next.run(request).await
+  }
+
+  async fn authorize(
+    domain: &Domain,
+    key: PublicKey,
+    public_routes: &PublicRoutes,
+    server: &Server,
+    parts: &mut Parts,
+  ) -> ServerResult {
+    if parts
+      .extensions
+      .get::<MatchedPath>()
+      .is_some_and(|path| public_routes.is_public(path))
+    {
+      return Ok(());
+    }
+
+    if matches!(parts.method, Method::GET | Method::HEAD)
+      && let Some(session) = parts
+        .headers
+        .typed_get::<headers::Cookie>()
+        .and_then(|cookie| cookie.get(Session::COOKIE)?.parse::<Session>().ok())
+      && block_in_place(|| server.has_session(session))?
+    {
+      return Ok(());
+    }
+
+    Authenticated::verify(parts, domain, key).await
   }
 
   fn canonical(&self) -> &Domain {
@@ -488,7 +518,9 @@ impl Serve {
   }
 
   async fn read_layer(
+    public_routes: PublicRoutesExtension,
     read_config: ReadConfigExtension,
+    server: ServerExtension,
     request: Request,
     next: Next,
   ) -> ServerResult<Response> {
@@ -499,7 +531,7 @@ impl Serve {
 
     let (mut parts, body) = request.into_parts();
 
-    Authenticated::verify(&mut parts, domain, key).await?;
+    Self::authorize(domain, key, &public_routes, &server, &mut parts).await?;
 
     let mut response = next.run(Request::from_parts(parts, body)).await;
 
@@ -596,9 +628,14 @@ impl Serve {
     write_config: Arc<WriteConfig>,
   ) -> Router {
     let mut api = Router::new();
+    let mut public_routes = HashSet::new();
     let mut web = Router::new();
 
     for route in Route::all(&mut BTreeMap::new()) {
+      if route.endpoint.public {
+        public_routes.insert(route.path);
+      }
+
       if let Some(path) = route.api_path {
         api = api.route(path, route.router);
       } else {
@@ -629,6 +666,7 @@ impl Serve {
       .layer(middleware::from_fn(Self::cross_origin_layer))
       .layer(middleware::from_fn(Self::host_layer))
       .layer(middleware::from_fn(Self::log_layer))
+      .layer(Extension(Arc::new(PublicRoutes::new(public_routes))))
       .layer(Extension(read_config))
       .layer(Extension(redirect_config))
       .layer(Extension(server))

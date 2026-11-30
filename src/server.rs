@@ -9,14 +9,16 @@ use {
 
 const DIRECTORIES: TableDefinition<Hash, ()> = TableDefinition::new("directories");
 const HEADS: MultimapTableDefinition<RevisionHash, u64> = MultimapTableDefinition::new("heads");
+const INVITES: TableDefinition<Hash, &str> = TableDefinition::new("invites");
 const METADATA: TableDefinition<DatabaseMetadata, u64> = TableDefinition::new("metadata");
 const NUMBERS: TableDefinition<u64, RevisionHash> = TableDefinition::new("numbers");
 const PACKAGES: TableDefinition<Fingerprint, ()> = TableDefinition::new("packages");
 const REVISIONS: TableDefinition<RevisionHash, ()> = TableDefinition::new("revisions");
+const SESSIONS: TableDefinition<Hash, ()> = TableDefinition::new("sessions");
 const SIGNATURES: TableDefinition<(RevisionHash, PublicKeyBytes), Hash> =
   TableDefinition::new("signatures");
 
-const SCHEMA_VERSION: u64 = 10;
+const SCHEMA_VERSION: u64 = 11;
 
 pub(crate) struct Server {
   database: Database,
@@ -58,6 +60,31 @@ impl Server {
         .filename(stem.filename(&image.format))
         .ty(image.resource_type()),
     )
+  }
+
+  pub(crate) fn create_invite(&self, label: &Line) -> ServerResult<Invite> {
+    let tx = self.database.begin_write()?;
+
+    let invite = Invite::generate();
+
+    {
+      let mut invites = tx.open_table(INVITES)?;
+
+      for entry in invites.iter()? {
+        ensure!(
+          entry?.1.value() != label.as_str(),
+          server_error::InviteLabelConflict {
+            label: label.clone(),
+          },
+        );
+      }
+
+      invites.insert(&invite.hash(), label.as_str())?;
+    }
+
+    tx.commit()?;
+
+    Ok(invite)
   }
 
   pub(crate) fn delete_number(&self, number: u64) -> ServerResult {
@@ -318,6 +345,11 @@ impl Server {
     )
   }
 
+  pub(crate) fn has_invite(&self, invite: Invite) -> ServerResult<bool> {
+    let tx = self.database.begin_read()?;
+    Ok(tx.open_table(INVITES)?.get(&invite.hash())?.is_some())
+  }
+
   pub(crate) fn has_package(&self, fingerprint: Fingerprint) -> ServerResult<bool> {
     Ok(
       self
@@ -327,6 +359,11 @@ impl Server {
         .get(&fingerprint)?
         .is_some(),
     )
+  }
+
+  pub(crate) fn has_session(&self, session: Session) -> ServerResult<bool> {
+    let tx = self.database.begin_read()?;
+    Ok(tx.open_table(SESSIONS)?.get(&session.hash())?.is_some())
   }
 
   pub(crate) fn has_signature(&self, signature: &Attestation) -> ServerResult<bool> {
@@ -894,6 +931,23 @@ impl Server {
       .context(server_error::RevisionCorrupt { revision })
   }
 
+  pub(crate) fn redeem_invite(&self, invite: Invite) -> ServerResult<Session> {
+    let tx = self.database.begin_write()?;
+
+    ensure!(
+      tx.open_table(INVITES)?.remove(&invite.hash())?.is_some(),
+      server_error::InviteNotFound,
+    );
+
+    let session = Session::generate();
+
+    tx.open_table(SESSIONS)?.insert(&session.hash(), &())?;
+
+    tx.commit()?;
+
+    Ok(session)
+  }
+
   pub(crate) fn resolve(&self, identifier: PackageIdentifier) -> ServerResult<Resolved> {
     let tx = self.database.begin_read()?;
 
@@ -1311,9 +1365,11 @@ impl Server {
 
         tx.open_table(DIRECTORIES)?;
         tx.open_multimap_table(HEADS)?;
+        tx.open_table(INVITES)?;
         tx.open_table(NUMBERS)?;
         tx.open_table(PACKAGES)?;
         tx.open_table(REVISIONS)?;
+        tx.open_table(SESSIONS)?;
         tx.open_table(SIGNATURES)?;
       }
 
