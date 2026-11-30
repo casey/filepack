@@ -2,7 +2,7 @@ use super::*;
 
 #[derive(Parser)]
 pub(crate) struct Gc {
-  #[arg(help = "Authenticate with key <KEY>", long, value_name = "KEY")]
+  #[arg(help = AUTH_HELP, long, value_name = "KEY")]
   auth: Option<KeyName>,
   #[arg(
     help = "Delete unreferenced data on server at <URL>",

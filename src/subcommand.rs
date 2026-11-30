@@ -31,6 +31,7 @@ mod update;
 mod upload;
 mod verify;
 
+const AUTH_HELP: &str = "Authenticate with key <KEY>";
 const MANIFEST_PATH_HELP: &str = "\
   Load manifest from <PATH>. May be path to manifest, to directory containing manifest named \
   `manifest.filepack`, or omitted, in which case manifest named `manifest.filepack` in the current \

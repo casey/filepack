@@ -5,7 +5,7 @@ use super::*;
 pub(crate) struct Delete {
   #[arg(group = "target", help = "Delete all packages", long)]
   all: bool,
-  #[arg(help = "Authenticate with key <KEY>", long, value_name = "KEY")]
+  #[arg(help = AUTH_HELP, long, value_name = "KEY")]
   auth: Option<KeyName>,
   #[arg(
     group = "target",

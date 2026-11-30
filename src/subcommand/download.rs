@@ -8,6 +8,8 @@ struct Context {
 #[derive(Parser)]
 #[command(group = ArgGroup::new("target").required(true))]
 pub(crate) struct Download {
+  #[arg(help = AUTH_HELP, long, value_name = "KEY")]
+  auth: Option<KeyName>,
   #[arg(
     group = "target",
     help = "Download file with <HASH>",
@@ -51,14 +53,12 @@ pub(crate) type Input = ();
 pub(crate) type Output = ();
 
 impl Download {
-  fn download_file(&self, options: &Options, hash: Hash, path: &Utf8Path) -> Result {
-    let client = Client::new(options, self.server.clone(), None)?;
-
+  fn download_file(options: &Options, client: &Client, hash: Hash, path: &Utf8Path) -> Result {
     let response = client.file(hash)?;
 
     let bar = ProgressBar::bytes(options, response.content_length().unwrap_or_default());
 
-    Self::write_response(&client, response, hash, path, &bar, None)?;
+    Self::write_response(client, response, hash, path, &bar, None)?;
 
     Ok(())
   }
@@ -207,10 +207,8 @@ impl Download {
     Ok(())
   }
 
-  fn download_revision(&self, options: &Options, hash: RevisionHash) -> Result {
+  fn download_revision(&self, options: &Options, client: Client, hash: RevisionHash) -> Result {
     let keys = Keychain::resolve(options, &self.keys)?;
-
-    let client = Client::new(options, self.server.clone(), None)?;
 
     let revision = client.file_bytes(hash.into())?;
 
@@ -286,14 +284,16 @@ impl Download {
       error::FileAlreadyExists { path: &self.output },
     }
 
+    let client = Client::new(&options, self.server.clone(), self.auth.as_ref())?;
+
     if let Some(hash) = self.file {
-      self.download_file(&options, hash, &self.output)
+      Self::download_file(&options, &client, hash, &self.output)
     } else if let Some(revision) = self.revision {
-      self.download_revision(&options, revision)
+      self.download_revision(&options, client, revision)
     } else {
       self.download_package(
         &options,
-        Client::new(&options, self.server.clone(), None)?,
+        client,
         self.fingerprint.unwrap(),
         None,
         BTreeSet::new(),

@@ -353,6 +353,7 @@ impl TestServer {
     TestServerBuilder {
       domains: HashSet::new(),
       mounts: Vec::new(),
+      read_config: ReadConfig::Public,
       scheme: Scheme::Http,
       unstable: false,
       url: None,
@@ -446,6 +447,7 @@ impl TestServer {
 struct TestServerBuilder {
   domains: HashSet<Domain>,
   mounts: Vec<Mount>,
+  read_config: ReadConfig,
   scheme: Scheme,
   unstable: bool,
   url: Option<Url>,
@@ -460,7 +462,8 @@ impl TestServerBuilder {
 
     let router = Serve::router(
       server,
-      None,
+      Arc::new(self.read_config),
+      Arc::new(RedirectConfig::Disabled),
       Arc::new(ServerConfig {
         domains: self.domains,
         mounts: self.mounts,
@@ -487,6 +490,11 @@ impl TestServerBuilder {
       name: name.map(str::to_owned),
       package,
     });
+    self
+  }
+
+  fn read_config(mut self, read_config: ReadConfig) -> Self {
+    self.read_config = read_config;
     self
   }
 
@@ -4885,6 +4893,61 @@ fn ports() {
     Some(80),
     Some(443),
   );
+}
+
+#[test]
+fn private_accepts_admin_token() {
+  let admin = PrivateKey::generate();
+  let hash = Hash::bytes(b"bar");
+  let token = Claims::sign(
+    &admin,
+    "filepack.example",
+    &Method::GET,
+    &format!("/api/file/{hash}"),
+  )
+  .unwrap();
+
+  let server = TestServer::builder()
+    .read_config(ReadConfig::Private {
+      domain: "filepack.example".parse().unwrap(),
+      key: admin.public_key(),
+    })
+    .build();
+
+  server.write_file(b"bar");
+
+  server
+    .get(format!("/api/file/{hash}"))
+    .token(token)
+    .assert_header(
+      header::CACHE_CONTROL,
+      "private, max-age=31536000, immutable",
+    )
+    .assert_body("bar")
+    .send();
+}
+
+#[test]
+fn private_rejects_missing_header() {
+  let server = TestServer::builder()
+    .read_config(ReadConfig::Private {
+      domain: "filepack.example".parse().unwrap(),
+      key: PrivateKey::generate().public_key(),
+    })
+    .build();
+
+  for path in ["/", "/api/packages", "/foo/"] {
+    server
+      .get(path)
+      .status(StatusCode::UNAUTHORIZED)
+      .assert_body("missing authorization header")
+      .send();
+  }
+}
+
+#[test]
+fn private_requires_admin_key() {
+  assert_missing_argument::<Serve>(&["--private", "--domain", "foo"], &["--admin-key <KEY>"]);
 }
 
 #[test]

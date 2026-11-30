@@ -1,7 +1,8 @@
 use {
   self::{
     error_chain::ErrorChain, host_port::HostPort, packages_query::PackagesQuery,
-    redirect_config::RedirectConfig, scheme::Scheme, server_config::ServerConfig,
+    read_config::ReadConfig, redirect_config::RedirectConfig,
+    redirect_destination::RedirectDestination, scheme::Scheme, server_config::ServerConfig,
     spawn_config::SpawnConfig,
   },
   super::*,
@@ -34,7 +35,9 @@ pub(crate) use self::write_config::WriteConfig;
 mod error_chain;
 mod host_port;
 mod packages_query;
+mod read_config;
 mod redirect_config;
+mod redirect_destination;
 pub(crate) mod route;
 mod scheme;
 mod server_config;
@@ -50,6 +53,7 @@ const SEC_FETCH_SITE: HeaderName = HeaderName::from_static("sec-fetch-site");
 static THREAD_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 type HostPortExtension = Extension<HostPort>;
+type ReadConfigExtension = Extension<Arc<ReadConfig>>;
 type RedirectConfigExtension = Extension<Arc<RedirectConfig>>;
 type SchemeExtension = Extension<Scheme>;
 type ServerConfigExtension = Extension<Arc<ServerConfig>>;
@@ -125,6 +129,12 @@ pub(crate) struct Serve {
     value_name = "PACKAGE[:NAME]"
   )]
   mounts: Vec<Mount>,
+  #[arg(
+    help = "Require authorization for all requests",
+    long,
+    requires = "admin_key"
+  )]
+  private: bool,
   #[arg(
     help = "Write listening port to <ADDRESS>",
     long,
@@ -477,9 +487,37 @@ impl Serve {
     )
   }
 
-  fn redirect_config(&self) -> Result<Option<Arc<RedirectConfig>>> {
+  async fn read_layer(
+    read_config: ReadConfigExtension,
+    request: Request,
+    next: Next,
+  ) -> ServerResult<Response> {
+    let (domain, key) = match read_config.as_ref() {
+      ReadConfig::Private { domain, key } => (domain, *key),
+      ReadConfig::Public => return Ok(next.run(request).await),
+    };
+
+    let (mut parts, body) = request.into_parts();
+
+    Authenticated::verify(&mut parts, domain, key).await?;
+
+    let mut response = next.run(Request::from_parts(parts, body)).await;
+
+    if let Some(value) = response.headers_mut().get_mut(header::CACHE_CONTROL) {
+      *value = value
+        .to_str()
+        .unwrap()
+        .replace("public", "private")
+        .parse()
+        .unwrap();
+    }
+
+    Ok(response)
+  }
+
+  fn redirect_config(&self) -> Result<RedirectConfig> {
     if self.redirects.is_empty() {
-      return Ok(None);
+      return Ok(RedirectConfig::Disabled);
     }
 
     let canonical = self.canonical();
@@ -493,14 +531,17 @@ impl Serve {
       );
     }
 
-    Ok(Some(Arc::new(RedirectConfig {
-      destination: self.redirect_url(),
+    Ok(RedirectConfig::Enabled {
+      destination: RedirectDestination(self.redirect_url()),
       domains: self.redirects.iter().cloned().collect(),
-    })))
+    })
   }
 
-  async fn redirect_http_to_https(redirect_config: RedirectConfigExtension, uri: Uri) -> Redirect {
-    Redirect::permanent(redirect_config.with_path_and_query(&uri).as_str())
+  async fn redirect_http_to_https(
+    Extension(destination): Extension<RedirectDestination>,
+    uri: Uri,
+  ) -> Redirect {
+    destination.redirect(&uri)
   }
 
   async fn redirect_layer(
@@ -509,11 +550,18 @@ impl Serve {
     request: Request,
     next: Next,
   ) -> Response {
+    let (destination, domains) = match redirect_config.as_ref() {
+      RedirectConfig::Disabled => return next.run(request).await,
+      RedirectConfig::Enabled {
+        destination,
+        domains,
+      } => (destination, domains),
+    };
+
     if let Host::Domain(domain) = &host_port.host
-      && redirect_config.domains.contains(domain)
+      && domains.contains(domain)
     {
-      Redirect::permanent(redirect_config.with_path_and_query(request.uri()).as_str())
-        .into_response()
+      destination.redirect(request.uri()).into_response()
     } else {
       next.run(request).await
     }
@@ -542,7 +590,8 @@ impl Serve {
 
   pub(crate) fn router(
     server: Arc<Server>,
-    redirect_config: Option<Arc<RedirectConfig>>,
+    read_config: Arc<ReadConfig>,
+    redirect_config: Arc<RedirectConfig>,
     server_config: Arc<ServerConfig>,
     write_config: Arc<WriteConfig>,
   ) -> Router {
@@ -557,7 +606,7 @@ impl Serve {
       }
     }
 
-    let router = web
+    web
       .nest(
         "/api",
         api
@@ -574,22 +623,17 @@ impl Serve {
           .route("/{name}/{*path}", get(Self::named_mount_with_path))
           .fallback(Self::fallback),
       )
-      .layer(Extension(server))
-      .layer(Extension(write_config))
-      .layer(middleware::from_fn(Self::if_none_match_layer));
-
-    let router = if let Some(redirect_config) = redirect_config {
-      router
-        .layer(middleware::from_fn(Self::redirect_layer))
-        .layer(Extension(redirect_config))
-    } else {
-      router
-    };
-
-    router
+      .layer(middleware::from_fn(Self::if_none_match_layer))
+      .layer(middleware::from_fn(Self::read_layer))
+      .layer(middleware::from_fn(Self::redirect_layer))
       .layer(middleware::from_fn(Self::cross_origin_layer))
       .layer(middleware::from_fn(Self::host_layer))
+      .layer(middleware::from_fn(Self::log_layer))
+      .layer(Extension(read_config))
+      .layer(Extension(redirect_config))
+      .layer(Extension(server))
       .layer(Extension(server_config))
+      .layer(Extension(write_config))
       .layer(SetResponseHeaderLayer::appending(
         header::CONTENT_SECURITY_POLICY,
         HeaderValue::from_static("frame-ancestors 'self'"),
@@ -602,7 +646,6 @@ impl Serve {
         header::X_CONTENT_TYPE_OPTIONS,
         HeaderValue::from_static("nosniff"),
       ))
-      .layer(middleware::from_fn(Self::log_layer))
   }
 
   pub(crate) fn run(self, options: Options) -> Result {
@@ -646,10 +689,25 @@ impl Serve {
       options.unstable,
     )?);
 
-    let write_config = if let Some(identifier) = &self.admin_key {
+    let admin = if let Some(identifier) = &self.admin_key {
+      Some(Keychain::load(&options)?.identifier_public_key(identifier)?)
+    } else {
+      None
+    };
+
+    let read_config = if self.private {
+      ReadConfig::Private {
+        domain: self.canonical().clone(),
+        key: admin.unwrap(),
+      }
+    } else {
+      ReadConfig::Public
+    };
+
+    let write_config = if let Some(key) = admin {
       WriteConfig::Admin {
         domain: self.canonical().clone(),
-        key: Keychain::load(&options)?.identifier_public_key(identifier)?,
+        key,
       }
     } else if self.unrestricted_writes {
       WriteConfig::Unrestricted
@@ -667,7 +725,8 @@ impl Serve {
 
     let router = Self::router(
       server,
-      redirect_config,
+      Arc::new(read_config),
+      Arc::new(redirect_config),
       self.server_config(),
       Arc::new(write_config),
     );
@@ -806,10 +865,7 @@ impl Serve {
       SpawnConfig::Redirect(destination) => {
         let router = Router::new()
           .fallback(Self::redirect_http_to_https)
-          .layer(Extension(Arc::new(RedirectConfig {
-            destination,
-            domains: HashSet::new(),
-          })))
+          .layer(Extension(RedirectDestination(destination)))
           .layer(SetResponseHeaderLayer::overriding(
             header::X_CONTENT_TYPE_OPTIONS,
             HeaderValue::from_static("nosniff"),
@@ -840,6 +896,7 @@ impl Default for Serve {
       https: false,
       https_port: None,
       mounts: Vec::new(),
+      private: false,
       ready_address: None,
       redirect_http_to_https: false,
       redirects: Vec::new(),
