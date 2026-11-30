@@ -1007,3 +1007,58 @@ fn download_verifies_signature_from_key() {
 
   server.terminate().success();
 }
+
+#[test]
+fn private_download_requires_auth() {
+  let server = Test::new()
+    .write_key_pair("master")
+    .write_server_file("bar")
+    .ready_address()
+    .args([
+      "serve",
+      "--address",
+      "127.0.0.1",
+      "--http-port",
+      "0",
+      "--domain",
+      "localhost",
+      "--admin-key",
+      "master",
+      "--private",
+    ])
+    .spawn();
+
+  let hash = Hash::bytes(b"bar");
+
+  Test::new()
+    .args([
+      "download",
+      "--server",
+      &server.address(),
+      "--file",
+      &hash.to_string(),
+      "foo",
+    ])
+    .stderr(&format!(
+      "error: response from {}/api/file/{hash} failed with status 401 Unauthorized: missing authorization header\n",
+      server.address(),
+    ))
+    .failure();
+
+  Test::new()
+    .write_key_pair("master")
+    .args([
+      "download",
+      "--server",
+      &server.address(),
+      "--auth",
+      "master",
+      "--file",
+      &hash.to_string(),
+      "foo",
+    ])
+    .assert_file("foo", "bar")
+    .success();
+
+  server.terminate().success();
+}

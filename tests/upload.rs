@@ -1,6 +1,49 @@
 use super::*;
 
 #[test]
+fn private_upload_succeeds_with_auth() {
+  let server = Test::new()
+    .write_key_pair("master")
+    .ready_address()
+    .args([
+      "serve",
+      "--address",
+      "127.0.0.1",
+      "--http-port",
+      "0",
+      "--domain",
+      "localhost",
+      "--admin-key",
+      "master",
+      "--private",
+    ])
+    .spawn();
+
+  Test::new()
+    .write_key_pair("master")
+    .write("pkg/foo", "bar")
+    .args(["create", "pkg"])
+    .success()
+    .args([
+      "upload",
+      "--server",
+      &server.address(),
+      "--auth",
+      "master",
+      "pkg",
+    ])
+    .stderr(
+      "
+        uploading 1 of 1 file
+        created package number 0
+      ",
+    )
+    .success();
+
+  server.terminate().success();
+}
+
+#[test]
 fn quiet() {
   let server = Test::new().serve().spawn();
 

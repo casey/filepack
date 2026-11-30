@@ -14,18 +14,8 @@ use {
 
 pub(crate) struct Authenticated;
 
-impl<S: Send + Sync> FromRequestParts<S> for Authenticated {
-  type Rejection = ServerError;
-
-  async fn from_request_parts(parts: &mut Parts, _state: &S) -> ServerResult<Self> {
-    let write_config = parts.extensions.get::<Arc<WriteConfig>>().cloned().unwrap();
-
-    let (domain, key) = match write_config.as_ref() {
-      WriteConfig::Admin { domain, key } => (domain, *key),
-      WriteConfig::Forbidden => return Err(ServerError::WriteForbidden),
-      WriteConfig::Unrestricted => return Ok(Self),
-    };
-
+impl Authenticated {
+  pub(crate) async fn verify(parts: &mut Parts, domain: &Domain, key: PublicKey) -> ServerResult {
     let TypedHeader(Authorization(bearer)) = parts
       .extract::<TypedHeader<Authorization<Bearer>>>()
       .await
@@ -48,6 +38,22 @@ impl<S: Send + Sync> FromRequestParts<S> for Authenticated {
       bearer.token(),
     )
     .context(server_error::AuthorizationInvalid)?;
+
+    Ok(())
+  }
+}
+
+impl<S: Send + Sync> FromRequestParts<S> for Authenticated {
+  type Rejection = ServerError;
+
+  async fn from_request_parts(parts: &mut Parts, _state: &S) -> ServerResult<Self> {
+    let write_config = parts.extensions.get::<Arc<WriteConfig>>().cloned().unwrap();
+
+    match write_config.as_ref() {
+      WriteConfig::Admin { domain, key } => Self::verify(parts, domain, *key).await?,
+      WriteConfig::Forbidden => return Err(ServerError::WriteForbidden),
+      WriteConfig::Unrestricted => {}
+    }
 
     Ok(Self)
   }

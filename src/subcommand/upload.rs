@@ -9,7 +9,7 @@ struct Context {
 
 #[derive(Parser)]
 pub(crate) struct Upload {
-  #[arg(help = "Authenticate with key <KEY>", long, value_name = "KEY")]
+  #[arg(help = AUTH_HELP, long, value_name = "KEY")]
   auth: Option<KeyName>,
   #[arg(group = "mode", help = "Upload file instead of package", long)]
   file: bool,
