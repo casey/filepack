@@ -1,4 +1,5 @@
 use {
+  self::{deco_value::DecoValue, user_record::UserRecord},
   super::*,
   redb::{
     Database, MultimapTableDefinition, ReadOnlyTable, ReadableDatabase, ReadableMultimapTable,
@@ -7,7 +8,9 @@ use {
   templates::{HistoryHtml, KeyHtml, PackageHtml, PackageTextHtml},
 };
 
-const ACCOUNTS: TableDefinition<Username, Line> = TableDefinition::new("accounts");
+mod deco_value;
+mod user_record;
+
 const DIRECTORIES: TableDefinition<Hash, ()> = TableDefinition::new("directories");
 const HEADS: MultimapTableDefinition<RevisionHash, u64> = MultimapTableDefinition::new("heads");
 const INVITES: TableDefinition<Hash, Line> = TableDefinition::new("invites");
@@ -15,11 +18,13 @@ const METADATA: TableDefinition<DatabaseMetadata, u64> = TableDefinition::new("m
 const NUMBERS: TableDefinition<u64, RevisionHash> = TableDefinition::new("numbers");
 const PACKAGES: TableDefinition<Fingerprint, ()> = TableDefinition::new("packages");
 const REVISIONS: TableDefinition<RevisionHash, ()> = TableDefinition::new("revisions");
-const SESSIONS: TableDefinition<Hash, Username> = TableDefinition::new("sessions");
+const SESSIONS: TableDefinition<Hash, User> = TableDefinition::new("sessions");
 const SIGNATURES: TableDefinition<(RevisionHash, PublicKeyBytes), Hash> =
   TableDefinition::new("signatures");
+const USERNAMES: TableDefinition<Username, User> = TableDefinition::new("usernames");
+const USERS: TableDefinition<User, DecoValue<UserRecord>> = TableDefinition::new("users");
 
-const SCHEMA_VERSION: u64 = 12;
+const SCHEMA_VERSION: u64 = 13;
 
 pub(crate) struct Server {
   database: Database,
@@ -944,18 +949,32 @@ impl Server {
         .context(server_error::InviteNotFound)?
         .value();
 
-      let mut accounts = tx.open_table(ACCOUNTS)?;
+      let mut usernames = tx.open_table(USERNAMES)?;
 
       ensure!(
-        accounts.get(username)?.is_none(),
+        usernames.get(username)?.is_none(),
         server_error::UsernameTaken {
           username: username.clone(),
         },
       );
 
-      accounts.insert(username, &label)?;
+      let mut metadata = tx.open_table(METADATA)?;
 
-      tx.open_table(SESSIONS)?.insert(&session.hash(), username)?;
+      let user = User(metadata.get(DatabaseMetadata::User)?.unwrap().value());
+
+      metadata.insert(DatabaseMetadata::User, &(user.0 + 1))?;
+
+      usernames.insert(username, user)?;
+
+      tx.open_table(USERS)?.insert(
+        user,
+        UserRecord {
+          invite: label,
+          username: username.clone(),
+        },
+      )?;
+
+      tx.open_table(SESSIONS)?.insert(&session.hash(), user)?;
     }
 
     tx.commit()?;
@@ -1377,8 +1396,8 @@ impl Server {
         let mut metadata = tx.open_table(METADATA)?;
         metadata.insert(DatabaseMetadata::Number, &0)?;
         metadata.insert(DatabaseMetadata::Schema, &SCHEMA_VERSION)?;
+        metadata.insert(DatabaseMetadata::User, &0)?;
 
-        tx.open_table(ACCOUNTS)?;
         tx.open_table(DIRECTORIES)?;
         tx.open_multimap_table(HEADS)?;
         tx.open_table(INVITES)?;
@@ -1387,6 +1406,8 @@ impl Server {
         tx.open_table(REVISIONS)?;
         tx.open_table(SESSIONS)?;
         tx.open_table(SIGNATURES)?;
+        tx.open_table(USERNAMES)?;
+        tx.open_table(USERS)?;
       }
 
       tx.commit()?;
@@ -1525,6 +1546,67 @@ mod tests {
     assert_matches!(
       Server::with_data_dir(&data_dir, false).map(drop),
       Err(Error::DatabaseSchemaVersionMissing { backtrace: _ }),
+    );
+  }
+
+  #[test]
+  fn redeem_invite_assigns_sequential_users() {
+    let (_tempdir, data_dir) = tempdir();
+
+    let server = Server::with_data_dir(&data_dir, false).unwrap();
+
+    for (label, username) in [("foo", "bar"), ("baz", "qux")] {
+      let invite = server.create_invite(&label.parse().unwrap()).unwrap();
+
+      server
+        .redeem_invite(invite, &username.parse().unwrap())
+        .unwrap();
+    }
+
+    let tx = server.database.begin_read().unwrap();
+
+    assert_eq!(
+      tx.open_table(USERNAMES)
+        .unwrap()
+        .iter()
+        .unwrap()
+        .map(|entry| {
+          let (username, user) = entry.unwrap();
+          (username.value(), user.value())
+        })
+        .collect::<Vec<(Username, User)>>(),
+      [
+        ("bar".parse().unwrap(), User(0)),
+        ("qux".parse().unwrap(), User(1)),
+      ],
+    );
+
+    assert_eq!(
+      tx.open_table(USERS)
+        .unwrap()
+        .iter()
+        .unwrap()
+        .map(|entry| {
+          let (user, value) = entry.unwrap();
+          (user.value(), value.value())
+        })
+        .collect::<Vec<(User, UserRecord)>>(),
+      [
+        (
+          User(0),
+          UserRecord {
+            invite: "foo".parse().unwrap(),
+            username: "bar".parse().unwrap(),
+          },
+        ),
+        (
+          User(1),
+          UserRecord {
+            invite: "baz".parse().unwrap(),
+            username: "qux".parse().unwrap(),
+          },
+        ),
+      ],
     );
   }
 }

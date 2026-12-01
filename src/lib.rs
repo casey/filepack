@@ -198,6 +198,7 @@ use {
     type_name::TypeName,
     unknown_error::UnknownError,
     url_error::UrlError,
+    user::User,
     username::Username,
     username_error::UsernameError,
     utf8_path_ext::Utf8PathExt,
@@ -563,6 +564,7 @@ mod type_name;
 mod unknown_error;
 mod unstable_feature;
 mod url_error;
+mod user;
 mod username;
 mod username_error;
 mod utf8_path_ext;
