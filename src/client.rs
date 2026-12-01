@@ -11,6 +11,15 @@ pub(crate) struct Client {
 }
 
 impl Client {
+  pub(crate) fn create_invite(&self, label: Line) -> Result<Invite> {
+    Ok(
+      self
+        .post_with_body("api/invite", api::invite::Request { label })?
+        .deco::<api::invite::Response>()?
+        .invite,
+    )
+  }
+
   fn delete(&self, path: &str) -> Result<reqwest::blocking::Response> {
     self.request(Method::DELETE, path, None)?.check_status()
   }
@@ -53,6 +62,10 @@ impl Client {
 
   fn get(&self, path: &str) -> Result<reqwest::blocking::Response> {
     self.request(Method::GET, path, None)?.check_status()
+  }
+
+  pub(crate) fn invite_url(&self, invite: Invite) -> Url {
+    self.url(&format!("invite/{invite}"))
   }
 
   pub(crate) fn missing_files(&self, hashes: BTreeSet<Hash>) -> Result<HashSet<Hash>> {

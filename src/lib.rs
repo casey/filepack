@@ -99,6 +99,7 @@ use {
     info::Info,
     info_builder::InfoBuilder,
     invalid_public_key::InvalidPublicKey,
+    invite::Invite,
     iso8601_duration::Iso8601Duration,
     item::Item,
     items::Items,
@@ -155,6 +156,7 @@ use {
     percent_encode::PercentEncode,
     private_key_error::PrivateKeyError,
     progress_bar::ProgressBar,
+    public::Public,
     public_key_error::PublicKeyError,
     relative_path::RelativePath,
     reqwest_response_ext::ReqwestResponseExt,
@@ -168,6 +170,8 @@ use {
     server_error::ServerError,
     server_url::ServerUrl,
     server_url_error::ServerUrlError,
+    session::Session,
+    session_redirect::SessionRedirect,
     shell::Shell,
     shortcut::Shortcut,
     signature::Signature,
@@ -430,6 +434,7 @@ mod image_metadata;
 mod info;
 mod info_builder;
 mod invalid_public_key;
+mod invite;
 mod iso8601_duration;
 mod item;
 mod items;
@@ -502,6 +507,7 @@ mod png_builder;
 mod private_key;
 mod private_key_error;
 mod progress_bar;
+mod public;
 mod public_key;
 mod public_key_error;
 mod re;
@@ -520,6 +526,8 @@ mod server_error;
 mod server_state;
 mod server_url;
 mod server_url_error;
+mod session;
+mod session_redirect;
 mod shell;
 mod shortcut;
 mod signature;

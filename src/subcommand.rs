@@ -12,6 +12,7 @@ mod forget;
 mod gc;
 mod hash;
 mod info;
+mod invite;
 mod key;
 mod keygen;
 mod languages;
@@ -69,6 +70,8 @@ pub(crate) enum Subcommand {
   Hash(hash::Hash),
   #[command(about = "Print configuration")]
   Info,
+  #[command(about = "Create invite to a Filepack server")]
+  Invite(invite::Invite),
   #[command(about = "Print public key")]
   Key(key::Key),
   #[command(about = "Generate key pair")]
@@ -122,6 +125,7 @@ impl Name {
       Self::Gc => gc::Input::io_schema(registry),
       Self::Hash => hash::Input::io_schema(registry),
       Self::Info => info::Input::io_schema(registry),
+      Self::Invite => invite::Input::io_schema(registry),
       Self::Key => key::Input::io_schema(registry),
       Self::Keygen => keygen::Input::io_schema(registry),
       Self::Languages => languages::Input::io_schema(registry),
@@ -157,6 +161,7 @@ impl Name {
       Self::Gc => gc::Output::io_schema(registry),
       Self::Hash => hash::Output::io_schema(registry),
       Self::Info => info::Output::io_schema(registry),
+      Self::Invite => invite::Output::io_schema(registry),
       Self::Key => key::Output::io_schema(registry),
       Self::Keygen => keygen::Output::io_schema(registry),
       Self::Languages => languages::Output::io_schema(registry),
@@ -194,6 +199,7 @@ impl Subcommand {
       Self::Gc(gc) => gc.run(options),
       Self::Hash(hash) => hash.run(options),
       Self::Info => info::run(options),
+      Self::Invite(invite) => invite.run(options),
       Self::Key(key) => key.run(options),
       Self::Keygen(keygen) => keygen.run(options),
       Self::Languages => languages::run(),

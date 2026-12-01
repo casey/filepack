@@ -27,6 +27,26 @@ pub(crate) mod gc {
   }
 }
 
+pub(crate) mod invite {
+  use super::*;
+
+  /// Request body of `POST /api/invite`.
+  #[derive(Debug, Encode, Decode)]
+  pub(crate) struct Request {
+    /// Label identifying the invite.
+    #[n(1)]
+    pub(crate) label: Line,
+  }
+
+  /// Response body of `POST /api/invite`.
+  #[derive(Encode, Decode)]
+  pub(crate) struct Response {
+    /// Created invite.
+    #[n(1)]
+    pub(crate) invite: Invite,
+  }
+}
+
 pub(crate) mod missing {
   use super::*;
 

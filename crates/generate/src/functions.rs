@@ -22,6 +22,7 @@ pub(crate) fn path_parameter_type(parameter: Parameter) -> &'static str {
     Parameter::Fingerprint => "[package fingerprint](../hex/package.md)",
     Parameter::Hash => "[hash](../hex/hash.md)",
     Parameter::Integer => "unsigned integer",
+    Parameter::Invite => "[invite](../hex/invite.md)",
     Parameter::Ordinal => "one-based index",
     Parameter::PackageIdentifier => {
       "package [fingerprint](../hex/package.md), [revision hash](../hex/revision.md), or number"
