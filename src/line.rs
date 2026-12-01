@@ -78,6 +78,46 @@ impl Display for Line {
   }
 }
 
+impl redb::Key for Line {
+  fn compare(a: &[u8], b: &[u8]) -> Ordering {
+    a.cmp(b)
+  }
+}
+
+impl redb::Value for Line {
+  type AsBytes<'a>
+    = &'a str
+  where
+    Self: 'a;
+
+  type SelfType<'a>
+    = Line
+  where
+    Self: 'a;
+
+  fn as_bytes<'a, 'b: 'a>(value: &'a Self::SelfType<'b>) -> Self::AsBytes<'a>
+  where
+    Self: 'b,
+  {
+    value.as_str()
+  }
+
+  fn fixed_width() -> Option<usize> {
+    None
+  }
+
+  fn from_bytes<'a>(data: &'a [u8]) -> Self::SelfType<'a>
+  where
+    Self: 'a,
+  {
+    str::from_utf8(data).unwrap().parse().unwrap()
+  }
+
+  fn type_name() -> redb::TypeName {
+    TypeName::Line.into()
+  }
+}
+
 impl Validate for Line {
   fn validate(&self) -> Result<(), MalformedError> {
     Self::check(self.as_str()).context(malformed_error::Line)
@@ -158,5 +198,14 @@ mod tests {
   #[test]
   fn encoding() {
     assert_deco_eq("foo".parse::<Line>().unwrap(), "foo");
+  }
+
+  #[test]
+  fn redb() {
+    assert_redb_impls::<Line>(&[
+      "foo".parse().unwrap(),
+      "bar".parse().unwrap(),
+      "foo bar".parse().unwrap(),
+    ]);
   }
 }

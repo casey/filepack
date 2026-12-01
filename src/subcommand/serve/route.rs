@@ -310,8 +310,8 @@ pub(crate) async fn colophon(
 /// `hash`: Hash of the directory.
 #[route(GET, "/directory/{hash}")]
 pub(crate) async fn directory(
+  context: PageContext,
   server: ServerExtension,
-  server_config: ServerConfigExtension,
   Path(hash): Path<Hash>,
 ) -> PageResult<DirectoryHtml> {
   block_in_place(|| {
@@ -320,7 +320,7 @@ pub(crate) async fn directory(
         directory: server.directory(hash)?,
         hash,
       }
-      .page(server_config.url.clone()),
+      .page(context),
     )
   })
 }
@@ -367,32 +367,26 @@ pub(crate) async fn file_with_path(
 
 /// Display all files on the server.
 #[route(GET, "/files")]
-pub(crate) async fn files(
-  server: ServerExtension,
-  server_config: ServerConfigExtension,
-) -> PageResult<FilesHtml> {
+pub(crate) async fn files(context: PageContext, server: ServerExtension) -> PageResult<FilesHtml> {
   block_in_place(|| {
     Ok(
       FilesHtml {
         files: server.files()?,
       }
-      .page(server_config.url.clone()),
+      .page(context),
     )
   })
 }
 
 /// Display the homepage.
 #[route(GET, "/")]
-pub(crate) async fn home(
-  server: ServerExtension,
-  server_config: ServerConfigExtension,
-) -> PageResult<HomeHtml> {
+pub(crate) async fn home(context: PageContext, server: ServerExtension) -> PageResult<HomeHtml> {
   block_in_place(|| {
     Ok(
       HomeHtml {
         packages: server.packages(Sort::Title, Order::Ascending)?,
       }
-      .page(server_config.url.clone()),
+      .page(context),
     )
   })
 }
@@ -409,14 +403,14 @@ pub(crate) async fn install_script() -> ServerResult<StaticAsset> {
 #[route(GET, "/invite/{invite}")]
 pub(crate) async fn invite(
   _: Public,
+  context: PageContext,
   server: ServerExtension,
-  server_config: ServerConfigExtension,
   Path(invite): Path<Invite>,
 ) -> PageResult<InviteHtml> {
   block_in_place(|| {
     ensure!(server.has_invite(invite)?, server_error::InviteNotFound);
 
-    Ok(InviteHtml { invite }.page(server_config.url.clone()))
+    Ok(InviteHtml { invite }.page(context))
   })
 }
 
@@ -425,11 +419,11 @@ pub(crate) async fn invite(
 /// `key`: Public key of the signer.
 #[route(GET, "/key/{key}")]
 pub(crate) async fn key(
+  context: PageContext,
   server: ServerExtension,
-  server_config: ServerConfigExtension,
   key: Path<PublicKey>,
 ) -> PageResult<KeyHtml> {
-  block_in_place(|| Ok(server.key_html(*key)?.page(server_config.url.clone())))
+  block_in_place(|| Ok(server.key_html(*key)?.page(context)))
 }
 
 /// Serve license text `index` of package with `fingerprint`.
@@ -676,6 +670,7 @@ pub(crate) async fn mount_redirect(Path(package): Path<PackageIdentifier>) -> Re
 /// `package`: Fingerprint, revision hash, or number of the package.
 #[route(GET, "/package/{package}")]
 pub(crate) async fn package(
+  context: PageContext,
   server: ServerExtension,
   server_config: ServerConfigExtension,
   identifier: Path<PackageIdentifier>,
@@ -684,7 +679,7 @@ pub(crate) async fn package(
     Ok(
       server
         .package_html(*identifier, &server_config.mounts)?
-        .page(server_config.url.clone()),
+        .page(context),
     )
   })
 }
@@ -694,15 +689,15 @@ pub(crate) async fn package(
 /// `package`: Fingerprint, revision hash, or number of the package.
 #[route(GET, "/package/{package}/colophon")]
 pub(crate) async fn package_colophon(
+  context: PageContext,
   server: ServerExtension,
-  server_config: ServerConfigExtension,
   Path(identifier): Path<PackageIdentifier>,
 ) -> PageResult<PackageTextHtml> {
   block_in_place(|| {
     Ok(
       server
         .package_text_html(identifier, PackageText::Colophon)?
-        .page(server_config.url.clone()),
+        .page(context),
     )
   })
 }
@@ -712,17 +707,11 @@ pub(crate) async fn package_colophon(
 /// `package`: Fingerprint, revision hash, or number of the package.
 #[route(GET, "/package/{package}/history")]
 pub(crate) async fn package_history(
+  context: PageContext,
   server: ServerExtension,
-  server_config: ServerConfigExtension,
   identifier: Path<PackageIdentifier>,
 ) -> PageResult<HistoryHtml> {
-  block_in_place(|| {
-    Ok(
-      server
-        .history_html(*identifier)?
-        .page(server_config.url.clone()),
-    )
-  })
+  block_in_place(|| Ok(server.history_html(*identifier)?.page(context)))
 }
 
 /// Display media `item` of `package`.
@@ -731,8 +720,8 @@ pub(crate) async fn package_history(
 /// `item`: One-based index of the media item.
 #[route(GET, "/package/{package}/item/{item}")]
 pub(crate) async fn package_item(
+  context: PageContext,
   server: ServerExtension,
-  server_config: ServerConfigExtension,
   Path((identifier, Ordinal(index))): Path<(PackageIdentifier, Ordinal)>,
 ) -> PageResult<ItemHtml> {
   block_in_place(|| {
@@ -775,7 +764,7 @@ pub(crate) async fn package_item(
         metadata,
         text,
       }
-      .page(server_config.url.clone()),
+      .page(context),
     )
   })
 }
@@ -786,15 +775,15 @@ pub(crate) async fn package_item(
 /// `index`: One-based index of the license text.
 #[route(GET, "/package/{package}/license/{index}")]
 pub(crate) async fn package_license(
+  context: PageContext,
   server: ServerExtension,
-  server_config: ServerConfigExtension,
   Path((identifier, Ordinal(index))): Path<(PackageIdentifier, Ordinal)>,
 ) -> PageResult<PackageTextHtml> {
   block_in_place(|| {
     Ok(
       server
         .package_text_html(identifier, PackageText::License(index))?
-        .page(server_config.url.clone()),
+        .page(context),
     )
   })
 }
@@ -804,8 +793,8 @@ pub(crate) async fn package_license(
 /// `package`: Fingerprint, revision hash, or number of the package.
 #[route(GET, "/package/{package}/media")]
 pub(crate) async fn package_media(
+  context: PageContext,
   server: ServerExtension,
-  server_config: ServerConfigExtension,
   Path(identifier): Path<PackageIdentifier>,
 ) -> PageResult<MediaHtml> {
   block_in_place(|| {
@@ -830,7 +819,7 @@ pub(crate) async fn package_media(
         number,
         revision,
       }
-      .page(server_config.url.clone()),
+      .page(context),
     )
   })
 }
@@ -840,15 +829,15 @@ pub(crate) async fn package_media(
 /// `package`: Fingerprint, revision hash, or number of the package.
 #[route(GET, "/package/{package}/readme")]
 pub(crate) async fn package_readme(
+  context: PageContext,
   server: ServerExtension,
-  server_config: ServerConfigExtension,
   Path(identifier): Path<PackageIdentifier>,
 ) -> PageResult<PackageTextHtml> {
   block_in_place(|| {
     Ok(
       server
         .package_text_html(identifier, PackageText::Readme)?
-        .page(server_config.url.clone()),
+        .page(context),
     )
   })
 }
@@ -856,8 +845,8 @@ pub(crate) async fn package_readme(
 /// Display all packages.
 #[route(GET, "/packages")]
 pub(crate) async fn packages(
+  context: PageContext,
   server: ServerExtension,
-  server_config: ServerConfigExtension,
   query: Query<PackagesQuery>,
 ) -> PageResult<PackagesHtml> {
   let order = query.order.unwrap_or_default();
@@ -870,7 +859,7 @@ pub(crate) async fn packages(
         packages: server.packages(sort, order)?,
         sort,
       }
-      .page(server_config.url.clone()),
+      .page(context),
     )
   })
 }
@@ -901,8 +890,13 @@ pub(crate) async fn redeem_invite(
   _: Public,
   server: ServerExtension,
   invite: Path<Invite>,
+  form: FormRequest<InviteForm>,
 ) -> Result<SessionRedirect, PageError> {
-  block_in_place(|| Ok(SessionRedirect(server.redeem_invite(*invite)?)))
+  block_in_place(|| {
+    Ok(SessionRedirect(
+      server.redeem_invite(*invite, &form.username)?,
+    ))
+  })
 }
 
 /// Serve static asset at `path`.
@@ -923,6 +917,22 @@ mod tests {
 
     assert!(api_gc_route(&mut schemas).endpoint.authenticated);
     assert!(!api_file_route(&mut schemas).endpoint.authenticated);
+
+    assert_eq!(
+      redeem_invite_route(&mut schemas).endpoint.request,
+      Some(crate::reference::Request::Form {
+        fields: vec![json::Field {
+          description:
+            "Username for the new account. At most 40 characters matching\n`[a-z][a-z0-9-]*` \
+                        with no double or trailing hyphens."
+              .into(),
+          example: Some("vincent-ocasla".into()),
+          name: "username".into(),
+          optional: false,
+          schema: "Username".into(),
+        }],
+      }),
+    );
 
     assert!(static_asset_route(&mut schemas).endpoint.public);
     assert!(!api_file_route(&mut schemas).endpoint.public);

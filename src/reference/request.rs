@@ -8,4 +8,7 @@ pub enum Request {
     fields: Vec<deco::Field>,
     limit: u64,
   },
+  Form {
+    fields: Vec<json::Field>,
+  },
 }

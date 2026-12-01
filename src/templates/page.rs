@@ -2,8 +2,8 @@ use super::*;
 
 #[derive(Boilerplate)]
 pub struct PageHtml<T: Page> {
-  pub(crate) base: Option<Url>,
   pub(crate) content: T,
+  pub(crate) context: PageContext,
 }
 
 impl<T: Page> PageHtml<T> {
@@ -178,7 +178,7 @@ mod tests {
   #[test]
   fn class() {
     assert_eq!(
-      ClassPage.page(None).to_string(),
+      ClassPage.page(PageContext::new()).to_string(),
       unindent(
         "
           <!doctype html>
@@ -222,9 +222,61 @@ mod tests {
   }
 
   #[test]
+  fn logged_in() {
+    assert_eq!(
+      ClassPage
+        .page(PageContext {
+          base: None,
+          logged_in: true,
+        })
+        .to_string(),
+      unindent(
+        "
+          <!doctype html>
+          <html class='foo' lang=en>
+            <head>
+              <meta charset=utf-8>
+              <meta name=viewport content='width=device-width,initial-scale=1.0'>
+              <title>class</title>
+              <meta name=description content='Filepack package server'>
+              <meta name=google content=notranslate>
+              <meta name=theme-color content=#dfa66c>
+              <meta property=og:site_name content=Filepack>
+              <meta property=og:title content='class'>
+              <meta property=og:type content=website>
+              <link href=/static/page.css rel=stylesheet>
+              <script src=/static/page.js type=module></script>
+            </head>
+            <body>
+              <header>
+                <nav>
+                  <a href=/>Filepack</a>
+                  <a href=/packages>Packages</a>
+                  <a href=https://filepack.com/book>Book</a>
+                  <a href=https://github.com/casey/filepack>GitHub</a>
+                  <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                  <span aria-label='Logged in' role=img title='Logged in'></span>
+                </nav>
+              </header>
+              <main>
+                bar
+              </main>
+              <div id=shortcuts popover>
+                <dl>
+                  <div><dt><kbd>?</kbd></dt><dd>toggle shortcuts</dd></div>
+                </dl>
+              </div>
+            </body>
+          </html>
+        "
+      ),
+    );
+  }
+
+  #[test]
   fn navigation() {
     assert_eq!(
-      NavigationPage.page(None).to_string(),
+      NavigationPage.page(PageContext::new()).to_string(),
       unindent(
         "
           <!doctype html>
@@ -278,7 +330,10 @@ mod tests {
   fn open_graph_image() {
     assert_eq!(
       ImagePage
-        .page(Some("https://example.com".parse().unwrap()))
+        .page(PageContext {
+          base: Some("https://example.com".parse().unwrap()),
+          logged_in: false,
+        })
         .to_string(),
       unindent(
         "
@@ -328,7 +383,7 @@ mod tests {
     );
 
     assert_eq!(
-      ImagePage.page(None).to_string(),
+      ImagePage.page(PageContext::new()).to_string(),
       unindent(
         "
           <!doctype html>
@@ -375,7 +430,7 @@ mod tests {
   #[test]
   fn open_graph_image_fallback() {
     assert_eq!(
-      ClassPage.page(None).open_graph_image(),
+      ClassPage.page(PageContext::new()).open_graph_image(),
       OpenGraphImage::fallback(),
     );
   }
@@ -383,7 +438,7 @@ mod tests {
   #[test]
   fn script() {
     assert_eq!(
-      ScriptPage.page(None).to_string(),
+      ScriptPage.page(PageContext::new()).to_string(),
       unindent(
         "
           <!doctype html>

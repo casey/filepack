@@ -21,10 +21,10 @@ pub trait Page: Display + Sized {
     None
   }
 
-  fn page(self, base: Option<Url>) -> PageHtml<Self> {
+  fn page(self, context: PageContext) -> PageHtml<Self> {
     PageHtml {
-      base,
       content: self,
+      context,
     }
   }
 

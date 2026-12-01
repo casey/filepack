@@ -5,7 +5,9 @@ pub(crate) enum TypeName {
   DatabaseMetadata,
   Fingerprint,
   Hash,
+  Line,
   Revision,
+  Username,
 }
 
 impl From<TypeName> for redb::TypeName {

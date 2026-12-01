@@ -1,4 +1,4 @@
-use super::*;
+use {super::*, axum::extract::rejection::FormRejection};
 
 #[derive(Debug, Snafu)]
 #[snafu(context(suffix(false)), visibility(pub(crate)))]
@@ -81,6 +81,8 @@ pub(crate) enum ServerError {
   Filesystem { source: FilesystemError },
   #[snafu(display("{source}"))]
   FingerprintParse { source: HexError },
+  #[snafu(display("{source}"))]
+  Form { source: FormRejection },
   #[snafu(display("{source}"))]
   HashParse { source: HexError },
   #[snafu(display(
@@ -264,6 +266,8 @@ pub(crate) enum ServerError {
   UploadBodyRead { hash: Hash, source: axum::Error },
   #[snafu(display("expected upload with hash {expected} but got {actual}"))]
   UploadHashMismatch { actual: Hash, expected: Hash },
+  #[snafu(display("username `{username}` is taken"))]
+  UsernameTaken { username: Username },
   #[snafu(display(
     "writes forbidden, server must be started with `--admin-key` or `--unrestricted-writes`"
   ))]
@@ -350,8 +354,14 @@ impl ServerError {
       | Self::RevisionNotFound { .. }
       | Self::SignatureNotFound => StatusCode::NOT_FOUND,
       Self::HostNotAllowed { .. } => StatusCode::MISDIRECTED_REQUEST,
-      Self::InviteLabelConflict { .. } | Self::RevisionConflict { .. } => StatusCode::CONFLICT,
+      Self::InviteLabelConflict { .. }
+      | Self::RevisionConflict { .. }
+      | Self::UsernameTaken { .. } => StatusCode::CONFLICT,
       Self::CrossOriginRequest | Self::WriteForbidden => StatusCode::FORBIDDEN,
+      Self::Form { source } => match source {
+        FormRejection::InvalidFormContentType(_) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
+        _ => StatusCode::BAD_REQUEST,
+      },
     }
   }
 }

@@ -61,6 +61,22 @@ A deco-encoded struct of at most {{ Count::new(*limit, "byte") }}:
 %%       Request::Bytes => {
 An arbitrary byte string.
 %%       }
+%%       Request::Form { fields } => {
+A URL-encoded form:
+
+| field | type | optional | example | description |
+|-------|------|----------|---------|-------------|
+%%         for field in fields {
+%%           let json::Field { description, example, name, optional, schema } = field;
+{{ Row((
+  format!("`{name}`"),
+  schema,
+  optional,
+  example.as_ref().map(|example| format!("`{example}`")).unwrap_or_default(),
+  description,
+)) }}
+%%         }
+%%       }
 %%     }
 %%   }
 %%   if let Some(response) = &endpoint.response {

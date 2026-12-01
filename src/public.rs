@@ -1,15 +1,14 @@
 use {
   super::*,
   axum::{extract::FromRequestParts, http::request::Parts},
-  std::convert::Infallible,
 };
 
 pub(crate) struct Public;
 
 impl<S: Send + Sync> FromRequestParts<S> for Public {
-  type Rejection = Infallible;
+  type Rejection = !;
 
-  async fn from_request_parts(_parts: &mut Parts, _state: &S) -> Result<Self, Infallible> {
+  async fn from_request_parts(_parts: &mut Parts, _state: &S) -> Result<Self, !> {
     Ok(Self)
   }
 }

@@ -1,5 +1,17 @@
 <h1>Invite</h1>
 <p><code>{{ self.invite }}</code></p>
 <form method=post>
+  <input
+    aria-label=Username
+    autocapitalize=none
+    autocomplete=username
+    autofocus
+    maxlength={{ Username::MAX_LEN }}
+    name=username
+    pattern='{{ Username::pattern() }}'
+    placeholder=Username
+    required
+    spellcheck=false
+  >
   <button>Accept invite</button>
 </form>
