@@ -82,6 +82,7 @@ use {
     filesystem_error::FilesystemError,
     flac_decoder::FlacDecoder,
     float_ext::FloatExt,
+    form_request::FormRequest,
     format::Format,
     functions::{
       check_case, check_metadata, current_dir, decode_path, default, file_href, format_size, now,
@@ -197,6 +198,8 @@ use {
     type_name::TypeName,
     unknown_error::UnknownError,
     url_error::UrlError,
+    username::Username,
+    username_error::UsernameError,
     utf8_path_ext::Utf8PathExt,
     validate::Validate,
     video::Video,
@@ -321,6 +324,7 @@ pub use self::{
   option_ext::OptionExt,
   package_identifier::PackageIdentifier,
   page::Page,
+  page_context::PageContext,
   png_builder::PngBuilder,
   private_key::PrivateKey,
   public_key::PublicKey,
@@ -419,6 +423,7 @@ mod fingerprint;
 mod flac_builder;
 mod flac_decoder;
 mod float_ext;
+mod form_request;
 mod format;
 mod functions;
 mod hash;
@@ -499,6 +504,7 @@ mod package_summary;
 mod package_text;
 mod packager;
 mod page;
+mod page_context;
 mod page_error;
 mod path_error;
 mod path_extractor;
@@ -557,6 +563,8 @@ mod type_name;
 mod unknown_error;
 mod unstable_feature;
 mod url_error;
+mod username;
+mod username_error;
 mod utf8_path_ext;
 mod validate;
 mod video;

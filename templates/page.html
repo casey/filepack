@@ -10,7 +10,7 @@
 %% if let Some(open_graph_description) = self.content.open_graph_description() {
     <meta property=og:description content='{{ open_graph_description }}'>
 %% }
-%% if let Some(base) = &self.base {
+%% if let Some(base) = &self.context.base {
 %%   let open_graph_image = self.open_graph_image();
     <meta property=og:image content='{{ base.join(&open_graph_image.path).unwrap() }}'>
     <meta property=og:image:alt content='{{ open_graph_image.alt }}'>
@@ -47,6 +47,9 @@
         <a href=https://filepack.com/book>Book</a>
         <a href=https://github.com/casey/filepack>GitHub</a>
         <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+%% if self.context.logged_in {
+        <span aria-label='Logged in' role=img title='Logged in'></span>
+%% }
       </nav>
     </header>
     <main>

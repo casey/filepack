@@ -43,7 +43,7 @@ a:not([href]) {
 }
 
 button, footer > a[download] {
-  background-color: transparent;
+  background-color: var(--surface);
   border-radius: var(--radius-small);
   border: 1px solid var(--border);
   color: var(--muted);
@@ -58,6 +58,16 @@ button, footer > a[download] {
     border-color: var(--outline);
     color: var(--text);
   }
+}
+
+input {
+  background-color: transparent;
+  border-radius: var(--radius-small);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875em;
+  padding: var(--space-half) var(--space-2);
 }
 
 body {
@@ -190,6 +200,10 @@ main {
   padding-top: 0;
 }
 
+p {
+  overflow-wrap: anywhere;
+}
+
 dl, ol, ul, table {
   margin-block: var(--space-2);
 }
@@ -255,13 +269,20 @@ body > header > nav {
     margin-inline-start: auto;
   }
 
-  button {
+  button, span {
     align-self: center;
     border-radius: 50%;
     font-size: 0.7em;
     height: 1.5em;
-    padding: 0;
     width: 1.5em;
+  }
+
+  button {
+    padding: 0;
+  }
+
+  span {
+    background-color: var(--muted);
   }
 }
 

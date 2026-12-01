@@ -17,7 +17,7 @@ impl IntoResponse for PageError {
     (
       status,
       Extension(error.clone()),
-      ErrorHtml { error, status }.page(None),
+      ErrorHtml { error, status }.page(PageContext::new()),
     )
       .into_response()
   }

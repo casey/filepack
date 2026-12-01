@@ -1,7 +1,11 @@
 use {
   super::*,
   axum::{
-    body,
+    Form, body,
+    extract::{
+      FromRequest,
+      rejection::{FormRejection, InvalidFormContentType},
+    },
     http::{Method, Request, header::HeaderName},
   },
   std::sync::Mutex,
@@ -162,7 +166,7 @@ impl TestRequestBuilder {
         error: error.into(),
         status,
       }
-      .page(None),
+      .page(PageContext::new()),
     ))
   }
 
@@ -182,7 +186,7 @@ impl TestRequestBuilder {
   }
 
   fn assert_page(self, page: impl Page) -> Self {
-    self.assert_response(page.page(None))
+    self.assert_response(page.page(PageContext::new()))
   }
 
   fn assert_response(mut self, response: impl IntoResponse) -> Self {
@@ -4470,7 +4474,10 @@ fn package_page_og_image() {
         },
         ..default()
       }
-      .page(Some(url)),
+      .page(PageContext {
+        base: Some(url),
+        logged_in: false,
+      }),
     )
     .send();
 }
@@ -5022,14 +5029,20 @@ fn private_accepts_session_for_safe_methods() {
     .create_invite(&"foo".parse().unwrap())
     .unwrap();
 
-  let session = server.server.redeem_invite(invite).unwrap();
+  let session = server
+    .server
+    .redeem_invite(invite, &"bar".parse().unwrap())
+    .unwrap();
 
   let cookie = format!("{}={session}", Session::COOKIE);
 
   server
     .get("/files")
     .header(header::COOKIE, &cookie)
-    .assert_page(FilesHtml { files: Vec::new() })
+    .assert_response(FilesHtml { files: Vec::new() }.page(PageContext {
+      base: None,
+      logged_in: true,
+    }))
     .send();
 
   server
@@ -5178,13 +5191,107 @@ fn redeem_invite() {
 
   server
     .post(format!("/invite/{invite}"))
+    .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+    .body("username=bar")
     .status(StatusCode::SEE_OTHER)
     .assert_header(header::LOCATION, "/")
     .send();
 
   server
     .post(format!("/invite/{invite}"))
+    .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+    .body("username=baz")
     .assert_error(StatusCode::NOT_FOUND, ServerError::InviteNotFound)
+    .send();
+}
+
+#[test]
+fn redeem_invite_rejects_invalid_username() {
+  let server = TestServer::new();
+
+  let invite = server
+    .server
+    .create_invite(&"foo".parse().unwrap())
+    .unwrap();
+
+  let error = ServerError::Form {
+    source: RUNTIME
+      .block_on(Form::<InviteForm>::from_request(
+        Request::builder()
+          .method(Method::POST)
+          .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+          .body(Body::from("username=Bar"))
+          .unwrap(),
+        &(),
+      ))
+      .err()
+      .unwrap(),
+  };
+
+  assert_eq!(
+    error.to_string(),
+    "Failed to deserialize form body: username: invalid username `Bar`",
+  );
+
+  server
+    .post(format!("/invite/{invite}"))
+    .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+    .body("username=Bar")
+    .assert_error(StatusCode::BAD_REQUEST, error)
+    .send();
+}
+
+#[test]
+fn redeem_invite_rejects_taken_username() {
+  let server = TestServer::new();
+
+  let first = server
+    .server
+    .create_invite(&"foo".parse().unwrap())
+    .unwrap();
+
+  let second = server
+    .server
+    .create_invite(&"bar".parse().unwrap())
+    .unwrap();
+
+  server
+    .server
+    .redeem_invite(first, &"baz".parse().unwrap())
+    .unwrap();
+
+  server
+    .post(format!("/invite/{second}"))
+    .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+    .body("username=baz")
+    .assert_error(
+      StatusCode::CONFLICT,
+      ServerError::UsernameTaken {
+        username: "baz".parse().unwrap(),
+      },
+    )
+    .send();
+
+  server
+    .post(format!("/invite/{second}"))
+    .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+    .body("username=qux")
+    .status(StatusCode::SEE_OTHER)
+    .assert_header(header::LOCATION, "/")
+    .send();
+}
+
+#[test]
+fn redeem_invite_rejects_wrong_content_type() {
+  TestServer::new()
+    .post(format!("/invite/{}", Invite::EXAMPLE))
+    .body("username=foo")
+    .assert_error(
+      StatusCode::UNSUPPORTED_MEDIA_TYPE,
+      ServerError::Form {
+        source: FormRejection::InvalidFormContentType(InvalidFormContentType::default()),
+      },
+    )
     .send();
 }
 

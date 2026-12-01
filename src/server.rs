@@ -7,18 +7,19 @@ use {
   templates::{HistoryHtml, KeyHtml, PackageHtml, PackageTextHtml},
 };
 
+const ACCOUNTS: TableDefinition<Username, Line> = TableDefinition::new("accounts");
 const DIRECTORIES: TableDefinition<Hash, ()> = TableDefinition::new("directories");
 const HEADS: MultimapTableDefinition<RevisionHash, u64> = MultimapTableDefinition::new("heads");
-const INVITES: TableDefinition<Hash, &str> = TableDefinition::new("invites");
+const INVITES: TableDefinition<Hash, Line> = TableDefinition::new("invites");
 const METADATA: TableDefinition<DatabaseMetadata, u64> = TableDefinition::new("metadata");
 const NUMBERS: TableDefinition<u64, RevisionHash> = TableDefinition::new("numbers");
 const PACKAGES: TableDefinition<Fingerprint, ()> = TableDefinition::new("packages");
 const REVISIONS: TableDefinition<RevisionHash, ()> = TableDefinition::new("revisions");
-const SESSIONS: TableDefinition<Hash, ()> = TableDefinition::new("sessions");
+const SESSIONS: TableDefinition<Hash, Username> = TableDefinition::new("sessions");
 const SIGNATURES: TableDefinition<(RevisionHash, PublicKeyBytes), Hash> =
   TableDefinition::new("signatures");
 
-const SCHEMA_VERSION: u64 = 11;
+const SCHEMA_VERSION: u64 = 12;
 
 pub(crate) struct Server {
   database: Database,
@@ -72,14 +73,14 @@ impl Server {
 
       for entry in invites.iter()? {
         ensure!(
-          entry?.1.value() != label.as_str(),
+          entry?.1.value() != *label,
           server_error::InviteLabelConflict {
             label: label.clone(),
           },
         );
       }
 
-      invites.insert(&invite.hash(), label.as_str())?;
+      invites.insert(&invite.hash(), label)?;
     }
 
     tx.commit()?;
@@ -931,17 +932,31 @@ impl Server {
       .context(server_error::RevisionCorrupt { revision })
   }
 
-  pub(crate) fn redeem_invite(&self, invite: Invite) -> ServerResult<Session> {
+  pub(crate) fn redeem_invite(&self, invite: Invite, username: &Username) -> ServerResult<Session> {
     let tx = self.database.begin_write()?;
-
-    ensure!(
-      tx.open_table(INVITES)?.remove(&invite.hash())?.is_some(),
-      server_error::InviteNotFound,
-    );
 
     let session = Session::generate();
 
-    tx.open_table(SESSIONS)?.insert(&session.hash(), &())?;
+    {
+      let label = tx
+        .open_table(INVITES)?
+        .remove(&invite.hash())?
+        .context(server_error::InviteNotFound)?
+        .value();
+
+      let mut accounts = tx.open_table(ACCOUNTS)?;
+
+      ensure!(
+        accounts.get(username)?.is_none(),
+        server_error::UsernameTaken {
+          username: username.clone(),
+        },
+      );
+
+      accounts.insert(username, &label)?;
+
+      tx.open_table(SESSIONS)?.insert(&session.hash(), username)?;
+    }
 
     tx.commit()?;
 
@@ -1363,6 +1378,7 @@ impl Server {
         metadata.insert(DatabaseMetadata::Number, &0)?;
         metadata.insert(DatabaseMetadata::Schema, &SCHEMA_VERSION)?;
 
+        tx.open_table(ACCOUNTS)?;
         tx.open_table(DIRECTORIES)?;
         tx.open_multimap_table(HEADS)?;
         tx.open_table(INVITES)?;

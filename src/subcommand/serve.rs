@@ -1,8 +1,8 @@
 use {
   self::{
-    error_chain::ErrorChain, host_port::HostPort, packages_query::PackagesQuery,
-    public_routes::PublicRoutes, read_config::ReadConfig, redirect_config::RedirectConfig,
-    redirect_destination::RedirectDestination, scheme::Scheme, server_config::ServerConfig,
+    error_chain::ErrorChain, host_port::HostPort, invite_form::InviteForm,
+    packages_query::PackagesQuery, public_routes::PublicRoutes, read_config::ReadConfig,
+    redirect_config::RedirectConfig, redirect_destination::RedirectDestination, scheme::Scheme,
     spawn_config::SpawnConfig,
   },
   super::*,
@@ -30,10 +30,11 @@ use {
   tower_http::set_header::SetResponseHeaderLayer,
 };
 
-pub(crate) use self::write_config::WriteConfig;
+pub(crate) use self::{server_config::ServerConfig, write_config::WriteConfig};
 
 mod error_chain;
 mod host_port;
+mod invite_form;
 mod packages_query;
 mod public_routes;
 mod read_config;
@@ -236,7 +237,6 @@ impl Serve {
     domain: &Domain,
     key: PublicKey,
     public_routes: &PublicRoutes,
-    server: &Server,
     parts: &mut Parts,
   ) -> ServerResult {
     if parts
@@ -248,11 +248,7 @@ impl Serve {
     }
 
     if matches!(parts.method, Method::GET | Method::HEAD)
-      && let Some(session) = parts
-        .headers
-        .typed_get::<headers::Cookie>()
-        .and_then(|cookie| cookie.get(Session::COOKIE)?.parse::<Session>().ok())
-      && block_in_place(|| server.has_session(session))?
+      && parts.extensions.get::<Session>().is_some()
     {
       return Ok(());
     }
@@ -520,7 +516,6 @@ impl Serve {
   async fn read_layer(
     public_routes: PublicRoutesExtension,
     read_config: ReadConfigExtension,
-    server: ServerExtension,
     request: Request,
     next: Next,
   ) -> ServerResult<Response> {
@@ -531,7 +526,7 @@ impl Serve {
 
     let (mut parts, body) = request.into_parts();
 
-    Self::authorize(domain, key, &public_routes, &server, &mut parts).await?;
+    Self::authorize(domain, key, &public_routes, &mut parts).await?;
 
     let mut response = next.run(Request::from_parts(parts, body)).await;
 
@@ -662,6 +657,7 @@ impl Serve {
       )
       .layer(middleware::from_fn(Self::if_none_match_layer))
       .layer(middleware::from_fn(Self::read_layer))
+      .layer(middleware::from_fn(Self::session_layer))
       .layer(middleware::from_fn(Self::redirect_layer))
       .layer(middleware::from_fn(Self::cross_origin_layer))
       .layer(middleware::from_fn(Self::host_layer))
@@ -842,6 +838,23 @@ impl Serve {
       mounts: self.mounts.clone(),
       url: self.domain.as_ref().map(|_| self.redirect_url()),
     })
+  }
+
+  async fn session_layer(
+    server: ServerExtension,
+    mut request: Request,
+    next: Next,
+  ) -> ServerResult<Response> {
+    if let Some(session) = request
+      .headers()
+      .typed_get::<headers::Cookie>()
+      .and_then(|cookie| cookie.get(Session::COOKIE)?.parse::<Session>().ok())
+      && block_in_place(|| server.has_session(session))?
+    {
+      request.extensions_mut().insert(session);
+    }
+
+    Ok(next.run(request).await)
   }
 
   async fn spawn(

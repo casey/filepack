@@ -25,7 +25,11 @@ impl<'a> Request<'a> {
   }
 
   pub(crate) fn assert_page(mut self, page: impl Page) -> Self {
-    let (parts, body) = page.page(None).into_response().into_response().into_parts();
+    let (parts, body) = page
+      .page(PageContext::new())
+      .into_response()
+      .into_response()
+      .into_parts();
 
     self.status = parts.status;
 
