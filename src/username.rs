@@ -1,7 +1,18 @@
 use super::*;
 
 /// Account username.
-#[derive(Clone, Debug, DeserializeFromStr, Eq, Json, Ord, PartialEq, PartialOrd)]
+#[derive(
+  Clone,
+  Debug,
+  DecodeFromStr,
+  DeserializeFromStr,
+  EncodeDisplay,
+  Eq,
+  Json,
+  Ord,
+  PartialEq,
+  PartialOrd,
+)]
 #[json(string)]
 pub(crate) struct Username(String);
 
@@ -79,6 +90,11 @@ impl redb::Value for Username {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn encoding() {
+    assert_deco_eq("foo".parse::<Username>().unwrap(), "foo");
+  }
 
   #[test]
   fn from_str() {

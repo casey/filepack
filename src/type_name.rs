@@ -7,6 +7,7 @@ pub(crate) enum TypeName {
   Hash,
   Line,
   Revision,
+  User,
   Username,
 }
 

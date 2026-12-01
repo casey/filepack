@@ -5,6 +5,7 @@ use super::*;
 pub(crate) enum DatabaseMetadata {
   Schema = 0,
   Number = 1,
+  User = 2,
 }
 
 impl redb::Key for DatabaseMetadata {
