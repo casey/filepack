@@ -153,7 +153,7 @@ mod tests {
 
     impl Page for JsonPage {
       fn json(&self) -> Option<serde_json::Value> {
-        Some(serde_json::json! {"foo":"<"})
+        Some(json! ({"foo":"<"}))
       }
 
       fn title(&self) -> String {
