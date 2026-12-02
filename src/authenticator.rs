@@ -22,7 +22,7 @@ impl Authenticator {
     relying_party: &str,
     ty: &str,
   ) -> String {
-    let client_data = serde_json::json!({
+    let client_data = json!({
       "challenge": challenge.to_string(),
       "origin": origin,
       "type": ty,
@@ -36,7 +36,7 @@ impl Authenticator {
     let mut message = authenticator_data.clone();
     message.extend_from_slice(digest(&SHA256, client_data.as_bytes()).as_ref());
 
-    serde_json::json!({
+    json!({
       "rawId": Base64::encode(&self.id),
       "response": {
         "authenticatorData": Base64::encode(&authenticator_data),
@@ -81,7 +81,7 @@ impl Authenticator {
     let mut key = Passkey::SPKI_PREFIX.to_vec();
     key.extend_from_slice(self.key_pair.public_key().as_ref());
 
-    serde_json::json!({
+    json!({
       "rawId": Base64::encode(&self.id),
       "response": {
         "publicKey": Base64::encode(key),

@@ -143,7 +143,7 @@ mod tests {
 
   #[test]
   fn json() {
-    struct JsonPage;
+    struct JsonPage(serde_json::Value);
 
     impl Display for JsonPage {
       fn fmt(&self, f: &mut Formatter) -> fmt::Result {
@@ -152,8 +152,8 @@ mod tests {
     }
 
     impl Page for JsonPage {
-      fn json(&self) -> Option<String> {
-        Some(r#"{"foo":"<"}"#.into())
+      fn json(&self) -> Option<&serde_json::Value> {
+        Some(&self.0)
       }
 
       fn title(&self) -> String {
@@ -162,7 +162,7 @@ mod tests {
     }
 
     assert_eq!(
-      JsonPage.page(PageContext::new()).to_string(),
+      JsonPage(json! ({"foo":"<"})).page(PageContext::new()).to_string(),
       unindent(
         "
           <!doctype html>

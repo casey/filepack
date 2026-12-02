@@ -22,13 +22,12 @@ pub(crate) struct Assertion {
 impl Assertion {
   pub(crate) const VERIFIED: u8 = 0b101;
 
-  pub(crate) fn options(challenge: &Challenge, url: &Url) -> String {
-    serde_json::json!({
+  pub(crate) fn options(challenge: &Challenge, url: &Url) -> serde_json::Value {
+    json!({
       "challenge": challenge.to_string(),
       "rpId": url.host_str(),
       "userVerification": "required",
     })
-    .to_string()
   }
 
   pub(crate) fn verify(&self, key: &CredentialKey, url: &Url) -> Result<(), PasskeyError> {
@@ -148,7 +147,7 @@ mod tests {
     );
 
     assert_eq!(
-      serde_json::json!({
+      json!({
         "rawId": "",
         "response": {"authenticatorData": "", "clientDataJSON": "", "signature": ""},
       })
@@ -166,7 +165,11 @@ mod tests {
 
     assert_eq!(
       Assertion::options(&challenge, &"https://foo".parse().unwrap()),
-      format!(r#"{{"challenge":"{challenge}","rpId":"foo","userVerification":"required"}}"#),
+      json!({
+        "challenge": challenge.to_string(),
+        "rpId": "foo",
+        "userVerification": "required",
+      }),
     );
   }
 
