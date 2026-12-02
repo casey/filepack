@@ -6,6 +6,7 @@ pub enum Response {
   Deco { fields: Vec<deco::Field> },
   File,
   Html,
+  Json,
   Redirect,
   Static,
 }

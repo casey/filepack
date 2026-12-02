@@ -197,6 +197,7 @@ Summary
   - [/](web/index.md)
   - [/artwork/\{fingerprint\}](web/artwork-fingerprint.md)
   - [/artwork/\{fingerprint\}/thumbnail](web/artwork-fingerprint-thumbnail.md)
+  - [/challenge](web/challenge.md)
   - [/colophon/\{fingerprint\}](web/colophon-fingerprint.md)
   - [/directory/\{hash\}](web/directory-hash.md)
   - [/favicon.ico](web/favicon-ico.md)
