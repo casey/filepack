@@ -110,6 +110,8 @@ pub(crate) enum ServerError {
     fingerprint: Fingerprint,
     index: Ordinal,
   },
+  #[snafu(display("already logged in"))]
+  LoggedIn,
   #[snafu(display(
     "{noun} {index} does not exist, package {fingerprint} has {}",
     Count::new(*count, noun),
@@ -369,7 +371,7 @@ impl ServerError {
       | Self::PasskeyConflict
       | Self::RevisionConflict { .. }
       | Self::UsernameTaken { .. } => StatusCode::CONFLICT,
-      Self::CrossOriginRequest | Self::WriteForbidden => StatusCode::FORBIDDEN,
+      Self::CrossOriginRequest | Self::LoggedIn | Self::WriteForbidden => StatusCode::FORBIDDEN,
       Self::Form { source } => match source {
         FormRejection::InvalidFormContentType(_) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
         _ => StatusCode::BAD_REQUEST,

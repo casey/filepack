@@ -402,6 +402,7 @@ pub(crate) async fn install_script() -> ServerResult<StaticAsset> {
 /// `invite`: Invite to redeem.
 #[route(GET, "/invite/{invite}")]
 pub(crate) async fn invite(
+  _: LoggedOut,
   _: Public,
   url: Secure,
   context: PageContext,
@@ -426,6 +427,7 @@ pub(crate) async fn invite(
 /// `invite`: Invite to redeem.
 #[route(POST, "/invite/{invite}")]
 pub(crate) async fn invite_form(
+  _: LoggedOut,
   _: Public,
   _: Secure,
   server: ServerExtension,
