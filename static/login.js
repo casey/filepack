@@ -10,12 +10,24 @@ if (!window.PublicKeyCredential?.parseRequestOptionsFromJSON) {
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
 
+  let output = form.querySelector('output');
+  output.textContent = '';
+
   let options = json();
 
-  let credential = await navigator.credentials.get({
-    publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options),
-  });
+  try {
+    let credential = await navigator.credentials.get({
+      publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options),
+    });
 
-  form.elements.credential.value = JSON.stringify(credential.toJSON());
+    form.elements.credential.value = JSON.stringify(credential.toJSON());
+  } catch (error) {
+    if (error.name !== 'NotAllowedError') {
+      output.textContent = error.message;
+    }
+
+    return;
+  }
+
   form.submit();
 });
