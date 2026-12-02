@@ -6,7 +6,6 @@ pub(crate) enum TypeName {
   DatabaseMetadata,
   Fingerprint,
   Hash,
-  Line,
   Revision,
   User,
   Username,

@@ -7,6 +7,7 @@ pub(crate) struct Invite([u8; Self::LEN]);
 
 impl Invite {
   const LEN: usize = 16;
+  pub(crate) const TTL: Duration = Duration::from_hours(7 * 24);
 
   pub(crate) fn generate() -> Self {
     Self(rand::random())
