@@ -10,9 +10,14 @@ pub(crate) struct Passkey {
 
 impl Passkey {
   const ES256: i64 = -7;
-  pub(crate) const SPKI_PREFIX: [u8; 26] = [
+  pub(crate) const ES256_SPKI_PREFIX: [u8; 26] = [
     0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a,
     0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00,
+  ];
+  const RS256: i64 = -257;
+  pub(crate) const RS256_SPKI_PREFIX: [u8; 24] = [
+    0x30, 0x82, 0x01, 0x22, 0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01,
+    0x01, 0x05, 0x00, 0x03, 0x82, 0x01, 0x0f, 0x00,
   ];
 
   pub(crate) fn options(invite: Invite, url: &Url) -> serde_json::Value {
@@ -22,7 +27,10 @@ impl Passkey {
         "userVerification": "required",
       },
       "challenge": Base64::encode([0; 16]),
-      "pubKeyCredParams": [{"alg": Self::ES256, "type": "public-key"}],
+      "pubKeyCredParams": [
+        {"alg": Self::ES256, "type": "public-key"},
+        {"alg": Self::RS256, "type": "public-key"},
+      ],
       "rp": {"id": url.host_str(), "name": "Filepack"},
       "user": {"id": Base64::encode(invite.hash().as_bytes())},
     })
@@ -58,19 +66,22 @@ impl FromStr for Passkey {
 
     ensure!(id.len() <= CredentialId::MAX_LEN, passkey_error::IdLength);
 
-    ensure!(
-      algorithm == Self::ES256,
-      passkey_error::Algorithm { algorithm },
-    );
-
-    let key = key
-      .strip_prefix(&Self::SPKI_PREFIX)
-      .and_then(|key| key.try_into().ok())
-      .context(passkey_error::Key)?;
+    let key = match algorithm {
+      Self::ES256 => key
+        .strip_prefix(&Self::ES256_SPKI_PREFIX)
+        .and_then(|key| key.try_into().ok())
+        .map(|key| CredentialKey::Es256 { key }),
+      Self::RS256 => key
+        .strip_prefix(&Self::RS256_SPKI_PREFIX)
+        .and_then(|key| key.try_into().ok())
+        .map(|key| CredentialKey::Rs256 { key }),
+      _ => return passkey_error::Algorithm { algorithm }.fail(),
+    }
+    .context(passkey_error::Key)?;
 
     Ok(Self {
       id: CredentialId(id),
-      key: CredentialKey(key),
+      key,
     })
   }
 }
@@ -81,12 +92,12 @@ mod tests {
 
   #[test]
   fn from_str() {
-    let authenticator = Authenticator::new(b"foo");
-
-    assert_eq!(
-      authenticator.registration().parse::<Passkey>().unwrap(),
-      authenticator.passkey(),
-    );
+    for authenticator in [Authenticator::new(b"foo"), Authenticator::rs256(b"foo")] {
+      assert_eq!(
+        authenticator.registration().parse::<Passkey>().unwrap(),
+        authenticator.passkey(),
+      );
+    }
   }
 
   #[test]
@@ -121,9 +132,11 @@ mod tests {
       "passkey credential ID longer than 1023 bytes",
     );
 
-    case(b"foo", &[], -257, "passkey algorithm -257 not supported");
+    case(b"foo", &[], -8, "passkey algorithm -8 not supported");
 
     case(b"foo", b"bar", -7, "invalid passkey public key");
+
+    case(b"foo", b"bar", -257, "invalid passkey public key");
   }
 
   #[test]
@@ -139,7 +152,10 @@ mod tests {
           "userVerification": "required",
         },
         "challenge": "AAAAAAAAAAAAAAAAAAAAAA",
-        "pubKeyCredParams": [{"alg": -7, "type": "public-key"}],
+        "pubKeyCredParams": [
+          {"alg": -7, "type": "public-key"},
+          {"alg": -257, "type": "public-key"},
+        ],
         "rp": {"id": "foo", "name": "Filepack"},
         "user": {"id": "5XLf-CMEcAuFalVaw6RVjQ3zZGo3J4FlACcKk8ZqrB4"},
       }),

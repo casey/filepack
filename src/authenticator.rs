@@ -3,14 +3,21 @@ use {
   ring::{
     digest::{SHA256, digest},
     rand::SystemRandom,
-    signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair, KeyPair},
+    signature::{
+      ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair, KeyPair, RSA_PKCS1_SHA256, RsaKeyPair,
+    },
   },
 };
 
 pub(crate) struct Authenticator {
   id: Vec<u8>,
-  key_pair: EcdsaKeyPair,
+  key: Key,
   rng: SystemRandom,
+}
+
+enum Key {
+  Es256(EcdsaKeyPair),
+  Rs256(RsaKeyPair),
 }
 
 impl Authenticator {
@@ -41,7 +48,7 @@ impl Authenticator {
       "response": {
         "authenticatorData": Base64::encode(&authenticator_data),
         "clientDataJSON": Base64::encode(&client_data),
-        "signature": Base64::encode(self.key_pair.sign(&self.rng, &message).unwrap()),
+        "signature": Base64::encode(self.sign(&message)),
       },
     })
     .to_string()
@@ -64,8 +71,9 @@ impl Authenticator {
 
     Self {
       id: id.into(),
-      key_pair: EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, pkcs8.as_ref(), &rng)
-        .unwrap(),
+      key: Key::Es256(
+        EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, pkcs8.as_ref(), &rng).unwrap(),
+      ),
       rng,
     }
   }
@@ -73,21 +81,53 @@ impl Authenticator {
   pub(crate) fn passkey(&self) -> Passkey {
     Passkey {
       id: CredentialId(self.id.clone()),
-      key: CredentialKey(self.key_pair.public_key().as_ref().try_into().unwrap()),
+      key: match &self.key {
+        Key::Es256(key_pair) => CredentialKey::Es256 {
+          key: key_pair.public_key().as_ref().try_into().unwrap(),
+        },
+        Key::Rs256(key_pair) => CredentialKey::Rs256 {
+          key: key_pair.public_key().as_ref().try_into().unwrap(),
+        },
+      },
     }
   }
 
   pub(crate) fn registration(&self) -> String {
-    let mut key = Passkey::SPKI_PREFIX.to_vec();
-    key.extend_from_slice(self.key_pair.public_key().as_ref());
+    let (algorithm, key) = match self.passkey().key {
+      CredentialKey::Es256 { key } => (-7, [&Passkey::ES256_SPKI_PREFIX[..], &key].concat()),
+      CredentialKey::Rs256 { key } => (-257, [&Passkey::RS256_SPKI_PREFIX[..], &key].concat()),
+    };
 
     json!({
       "rawId": Base64::encode(&self.id),
       "response": {
         "publicKey": Base64::encode(key),
-        "publicKeyAlgorithm": -7,
+        "publicKeyAlgorithm": algorithm,
       },
     })
     .to_string()
+  }
+
+  pub(crate) fn rs256(id: &[u8]) -> Self {
+    Self {
+      id: id.into(),
+      key: Key::Rs256(RsaKeyPair::from_pkcs8(include_bytes!("authenticator.p8")).unwrap()),
+      rng: SystemRandom::new(),
+    }
+  }
+
+  fn sign(&self, message: &[u8]) -> Vec<u8> {
+    match &self.key {
+      Key::Es256(key_pair) => key_pair.sign(&self.rng, message).unwrap().as_ref().to_vec(),
+      Key::Rs256(key_pair) => {
+        let mut signature = vec![0; key_pair.public().modulus_len()];
+
+        key_pair
+          .sign(&RSA_PKCS1_SHA256, &self.rng, message, &mut signature)
+          .unwrap();
+
+        signature
+      }
+    }
   }
 }
