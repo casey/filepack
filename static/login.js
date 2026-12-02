@@ -11,6 +11,9 @@ form.addEventListener('submit', async (event) => {
   let output = form.querySelector('output');
   output.textContent = '';
 
+  let fieldset = form.querySelector('fieldset');
+  fieldset.disabled = true;
+
   try {
     let response = await fetch('/challenge', { method: 'POST' });
 
@@ -29,6 +32,8 @@ form.addEventListener('submit', async (event) => {
     }
 
     return;
+  } finally {
+    fieldset.disabled = false;
   }
 
   form.submit();
