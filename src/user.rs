@@ -1,6 +1,8 @@
 use super::*;
 
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+/// User ID.
+#[derive(Clone, Copy, Debug, Decode, Encode, Eq, Ord, PartialEq, PartialOrd)]
+#[deco(transparent)]
 pub(crate) struct User(pub(crate) u64);
 
 impl redb::Key for User {
@@ -46,6 +48,11 @@ impl redb::Value for User {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn encoding() {
+    assert_encoding(User(0));
+  }
 
   #[test]
   fn redb() {

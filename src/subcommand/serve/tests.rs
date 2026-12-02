@@ -8,7 +8,6 @@ use {
     },
     http::{Method, Request, header::HeaderName},
   },
-  std::sync::Mutex,
   tokio::runtime::Runtime,
   tower::ServiceExt,
 };
@@ -206,6 +205,16 @@ impl TestRequestBuilder {
   fn body(mut self, body: impl AsRef<[u8]>) -> Self {
     self.body = Some(body.as_ref().to_vec());
     self
+  }
+
+  fn form(self, fields: &[(&str, &str)]) -> Self {
+    self
+      .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+      .body(
+        url::form_urlencoded::Serializer::new(String::new())
+          .extend_pairs(fields)
+          .finish(),
+      )
   }
 
   fn header(mut self, name: HeaderName, value: impl Into<String>) -> Self {
@@ -407,6 +416,18 @@ impl TestServer {
 
   fn put(&self, path: impl Into<String>) -> TestRequestBuilder {
     TestRequestBuilder::new(Method::PUT, path, self.router.clone())
+  }
+
+  fn register(&self, authenticator: &Authenticator, username: &str) -> Session {
+    let invite = self
+      .server
+      .create_invite(&username.parse().unwrap())
+      .unwrap();
+
+    self
+      .server
+      .redeem_invite(invite, &authenticator.passkey(), &username.parse().unwrap())
+      .unwrap()
   }
 
   fn sign(&self, revision: RevisionHash) -> Hash {
@@ -2567,6 +2588,32 @@ fn invite_not_found() {
 
 #[test]
 fn invite_page() {
+  let url = "https://bar".parse::<Url>().unwrap();
+
+  let server = TestServer::builder().url(url.clone()).build();
+
+  let invite = server
+    .server
+    .create_invite(&"foo".parse().unwrap())
+    .unwrap();
+
+  server
+    .get(format!("/invite/{invite}"))
+    .assert_response(
+      InviteHtml {
+        invite,
+        options: Passkey::options(invite, &url),
+      }
+      .page(PageContext {
+        base: Some(url),
+        logged_in: None,
+      }),
+    )
+    .send();
+}
+
+#[test]
+fn invite_page_requires_https() {
   let server = TestServer::new();
 
   let invite = server
@@ -2576,7 +2623,7 @@ fn invite_page() {
 
   server
     .get(format!("/invite/{invite}"))
-    .assert_page(InviteHtml { invite })
+    .assert_error(StatusCode::BAD_REQUEST, ServerError::PasskeyInsecure)
     .send();
 }
 
@@ -2626,6 +2673,100 @@ fn license_response() {
     )
     .assert_header(header::CONTENT_TYPE, "text/plain;charset=utf-8")
     .assert_body("bar")
+    .send();
+}
+
+#[test]
+fn logged_out() {
+  let server = TestServer::new();
+
+  server.register(&Authenticator::new(b"foo"), "bar");
+
+  server
+    .get("/files")
+    .assert_response(FilesHtml { files: Vec::new() }.page(PageContext {
+      base: None,
+      logged_in: Some(false),
+    }))
+    .send();
+}
+
+#[test]
+fn login() {
+  let url = "https://foo".parse::<Url>().unwrap();
+
+  let server = TestServer::builder()
+    .read_config(ReadConfig::Private {
+      domain: "filepack.example".parse().unwrap(),
+      key: PrivateKey::generate().public_key(),
+    })
+    .url(url.clone())
+    .build();
+
+  let authenticator = Authenticator::new(b"bar");
+
+  server.register(&authenticator, "baz");
+
+  server.get("/login").ignore_body().send();
+
+  let assertion = authenticator.login(&server.server.challenge(), &url);
+
+  server
+    .post("/login")
+    .form(&[("credential", assertion.as_str())])
+    .status(StatusCode::SEE_OTHER)
+    .assert_header(header::LOCATION, "/")
+    .send();
+
+  server
+    .post("/login")
+    .form(&[("credential", assertion.as_str())])
+    .assert_error(StatusCode::BAD_REQUEST, ServerError::ChallengeExpired)
+    .send();
+}
+
+#[test]
+fn login_rejects_invalid_signature() {
+  let url = "https://foo".parse::<Url>().unwrap();
+
+  let server = TestServer::builder().url(url.clone()).build();
+
+  server.register(&Authenticator::new(b"bar"), "baz");
+
+  let assertion = Authenticator::new(b"bar").login(&server.server.create_challenge(), &url);
+
+  server
+    .post("/login")
+    .form(&[("credential", assertion.as_str())])
+    .assert_error(
+      StatusCode::BAD_REQUEST,
+      ServerError::PasskeyInvalid {
+        source: PasskeyError::SignatureInvalid,
+      },
+    )
+    .send();
+}
+
+#[test]
+fn login_rejects_unknown_passkey() {
+  let url = "https://foo".parse::<Url>().unwrap();
+
+  let assertion = Authenticator::new(b"bar").login(&Challenge::generate(), &url);
+
+  TestServer::builder()
+    .url(url)
+    .build()
+    .post("/login")
+    .form(&[("credential", assertion.as_str())])
+    .assert_error(StatusCode::NOT_FOUND, ServerError::PasskeyNotFound)
+    .send();
+}
+
+#[test]
+fn login_requires_https() {
+  TestServer::new()
+    .get("/login")
+    .assert_error(StatusCode::BAD_REQUEST, ServerError::PasskeyInsecure)
     .send();
 }
 
@@ -4476,7 +4617,7 @@ fn package_page_og_image() {
       }
       .page(PageContext {
         base: Some(url),
-        logged_in: false,
+        logged_in: None,
       }),
     )
     .send();
@@ -5024,15 +5165,7 @@ fn private_accepts_session_for_safe_methods() {
     })
     .build();
 
-  let invite = server
-    .server
-    .create_invite(&"foo".parse().unwrap())
-    .unwrap();
-
-  let session = server
-    .server
-    .redeem_invite(invite, &"bar".parse().unwrap())
-    .unwrap();
+  let session = server.register(&Authenticator::new(b"foo"), "bar");
 
   let cookie = format!("{}={session}", Session::COOKIE);
 
@@ -5041,7 +5174,7 @@ fn private_accepts_session_for_safe_methods() {
     .header(header::COOKIE, &cookie)
     .assert_response(FilesHtml { files: Vec::new() }.page(PageContext {
       base: None,
-      logged_in: true,
+      logged_in: Some(true),
     }))
     .send();
 
@@ -5189,18 +5322,18 @@ fn redeem_invite() {
     .create_invite(&"foo".parse().unwrap())
     .unwrap();
 
+  let registration = Authenticator::new(b"foo").registration();
+
   server
     .post(format!("/invite/{invite}"))
-    .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
-    .body("username=bar")
+    .form(&[("credential", registration.as_str()), ("username", "bar")])
     .status(StatusCode::SEE_OTHER)
     .assert_header(header::LOCATION, "/")
     .send();
 
   server
     .post(format!("/invite/{invite}"))
-    .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
-    .body("username=baz")
+    .form(&[("credential", registration.as_str()), ("username", "baz")])
     .assert_error(StatusCode::NOT_FOUND, ServerError::InviteNotFound)
     .send();
 }
@@ -5242,28 +5375,44 @@ fn redeem_invite_rejects_invalid_username() {
 }
 
 #[test]
+fn redeem_invite_rejects_registered_passkey() {
+  let server = TestServer::new();
+
+  let authenticator = Authenticator::new(b"foo");
+
+  server.register(&authenticator, "bar");
+
+  let invite = server
+    .server
+    .create_invite(&"baz".parse().unwrap())
+    .unwrap();
+
+  server
+    .post(format!("/invite/{invite}"))
+    .form(&[
+      ("credential", authenticator.registration().as_str()),
+      ("username", "qux"),
+    ])
+    .assert_error(StatusCode::CONFLICT, ServerError::PasskeyConflict)
+    .send();
+}
+
+#[test]
 fn redeem_invite_rejects_taken_username() {
   let server = TestServer::new();
 
-  let first = server
-    .server
-    .create_invite(&"foo".parse().unwrap())
-    .unwrap();
+  server.register(&Authenticator::new(b"foo"), "baz");
 
-  let second = server
+  let invite = server
     .server
     .create_invite(&"bar".parse().unwrap())
     .unwrap();
 
-  server
-    .server
-    .redeem_invite(first, &"baz".parse().unwrap())
-    .unwrap();
+  let registration = Authenticator::new(b"qux").registration();
 
   server
-    .post(format!("/invite/{second}"))
-    .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
-    .body("username=baz")
+    .post(format!("/invite/{invite}"))
+    .form(&[("credential", registration.as_str()), ("username", "baz")])
     .assert_error(
       StatusCode::CONFLICT,
       ServerError::UsernameTaken {
@@ -5273,9 +5422,8 @@ fn redeem_invite_rejects_taken_username() {
     .send();
 
   server
-    .post(format!("/invite/{second}"))
-    .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
-    .body("username=qux")
+    .post(format!("/invite/{invite}"))
+    .form(&[("credential", registration.as_str()), ("username", "qux")])
     .status(StatusCode::SEE_OTHER)
     .assert_header(header::LOCATION, "/")
     .send();

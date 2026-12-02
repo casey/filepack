@@ -26,6 +26,7 @@ use {
     arguments::Arguments,
     array_decoder::ArrayDecoder,
     array_encoder::ArrayEncoder,
+    assertion::Assertion,
     attestation_error::AttestationError,
     attribute::Attribute,
     audio::Audio,
@@ -35,9 +36,11 @@ use {
     audio_metadata::AudioMetadata,
     audio_position_error::AudioPositionError,
     authenticated::Authenticated,
+    base64::Base64,
     bit_reader::BitReader,
     bytes_error::BytesError,
     cause::Cause,
+    challenge::Challenge,
     checked_url::CheckedUrl,
     chroma_subsampling::ChromaSubsampling,
     claims::Claims,
@@ -50,6 +53,8 @@ use {
     compression::Compression,
     content::Content,
     context::Context,
+    credential_id::CredentialId,
+    credential_key::CredentialKey,
     database_metadata::DatabaseMetadata,
     date::Date,
     deco_request::DecoRequest,
@@ -152,6 +157,8 @@ use {
     package_text::PackageText,
     packager::Packager,
     page_error::PageError,
+    passkey::Passkey,
+    passkey_error::PasskeyError,
     path_error::PathError,
     path_extractor::PathExtractor,
     percent_encode::PercentEncode,
@@ -260,10 +267,10 @@ use {
     str::{self, FromStr, Utf8Error},
     string::FromUtf8Error,
     sync::{
-      Arc, LazyLock,
+      Arc, LazyLock, Mutex,
       atomic::{self, AtomicU64},
     },
-    time::{Duration, SystemTime, SystemTimeError, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, SystemTimeError, UNIX_EPOCH},
     vec,
   },
   strum::{
@@ -283,6 +290,7 @@ use {
 
 #[cfg(test)]
 use {
+  authenticator::Authenticator,
   jpeg_builder::JpegBuilder,
   std::assert_matches,
   tempfile::TempDir,
@@ -353,6 +361,7 @@ mod archive_error;
 mod arguments;
 mod array_decoder;
 mod array_encoder;
+mod assertion;
 mod attestation_error;
 mod attribute;
 mod audio;
@@ -362,10 +371,12 @@ mod audio_format;
 mod audio_metadata;
 mod audio_position_error;
 mod authenticated;
+mod base64;
 mod bit_reader;
 mod bytes;
 mod bytes_error;
 mod cause;
+mod challenge;
 mod checked_url;
 mod chroma_subsampling;
 mod claims;
@@ -379,6 +390,8 @@ mod compression;
 mod content;
 mod context;
 mod count;
+mod credential_id;
+mod credential_key;
 mod database_metadata;
 mod date;
 pub mod deco;
@@ -507,6 +520,8 @@ mod packager;
 mod page;
 mod page_context;
 mod page_error;
+mod passkey;
+mod passkey_error;
 mod path_error;
 mod path_extractor;
 mod percent_encode;
@@ -579,6 +594,8 @@ mod xmp;
 mod xmp_error;
 pub mod yaml;
 
+#[cfg(test)]
+mod authenticator;
 #[cfg(test)]
 mod derive;
 #[cfg(test)]

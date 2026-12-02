@@ -1,6 +1,6 @@
 use {
   self::{
-    error_chain::ErrorChain, host_port::HostPort, invite_form::InviteForm,
+    error_chain::ErrorChain, host_port::HostPort, invite_form::InviteForm, login_form::LoginForm,
     packages_query::PackagesQuery, public_routes::PublicRoutes, read_config::ReadConfig,
     redirect_config::RedirectConfig, redirect_destination::RedirectDestination, scheme::Scheme,
     spawn_config::SpawnConfig,
@@ -23,8 +23,8 @@ use {
     caches::DirCache,
   },
   templates::{
-    DirectoryHtml, FilesHtml, HistoryHtml, HomeHtml, InviteHtml, ItemHtml, KeyHtml, MediaHtml,
-    PackageHtml, PackageTextHtml, PackagesHtml,
+    DirectoryHtml, FilesHtml, HistoryHtml, HomeHtml, InviteHtml, ItemHtml, KeyHtml, LoginHtml,
+    MediaHtml, PackageHtml, PackageTextHtml, PackagesHtml,
   },
   tokio::{net::TcpListener, runtime, task::block_in_place},
   tower_http::set_header::SetResponseHeaderLayer,
@@ -35,6 +35,7 @@ pub(crate) use self::{server_config::ServerConfig, write_config::WriteConfig};
 mod error_chain;
 mod host_port;
 mod invite_form;
+mod login_form;
 mod packages_query;
 mod public_routes;
 mod read_config;

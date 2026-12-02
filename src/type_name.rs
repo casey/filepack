@@ -2,6 +2,7 @@ use super::*;
 
 #[derive(Display)]
 pub(crate) enum TypeName {
+  CredentialId,
   DatabaseMetadata,
   Fingerprint,
   Hash,

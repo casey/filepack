@@ -19,6 +19,8 @@ pub(crate) enum ServerError {
   AuthorizationMalformed,
   #[snafu(display("missing authorization header"))]
   AuthorizationMissing,
+  #[snafu(display("passkey challenge expired"))]
+  ChallengeExpired,
   #[snafu(display("package {fingerprint} colophon not found"))]
   ColophonNotFound { fingerprint: Fingerprint },
   #[snafu(display("cross-origin request forbidden"))]
@@ -193,6 +195,14 @@ pub(crate) enum ServerError {
   PackageUnverified { fingerprint: Fingerprint },
   #[snafu(display("page not found"))]
   PageNotFound,
+  #[snafu(display("passkey already registered"))]
+  PasskeyConflict,
+  #[snafu(display("passkeys require HTTPS"))]
+  PasskeyInsecure,
+  #[snafu(display("{source}"))]
+  PasskeyInvalid { source: PasskeyError },
+  #[snafu(display("passkey not found"))]
+  PasskeyNotFound,
   #[snafu(display("video {index} in package {fingerprint} does not have a placeholder image"))]
   PlaceholderNotFound {
     fingerprint: Fingerprint,
@@ -298,6 +308,7 @@ impl ServerError {
       | Self::Time { .. } => StatusCode::INTERNAL_SERVER_ERROR,
       Self::ApiVersionMalformed { .. }
       | Self::ApiVersionUnsupported { .. }
+      | Self::ChallengeExpired
       | Self::DecoBody { .. }
       | Self::DecoDecode { .. }
       | Self::DirectoryDecode { .. }
@@ -319,6 +330,8 @@ impl ServerError {
       | Self::PackageMetadataTextUtf8 { .. }
       | Self::PackageRootUnverified { .. }
       | Self::PackageUnverified { .. }
+      | Self::PasskeyInsecure
+      | Self::PasskeyInvalid { .. }
       | Self::PublicKeyParse { .. }
       | Self::RevisionDecode { .. }
       | Self::RevisionParentMissing { .. }
@@ -349,12 +362,14 @@ impl ServerError {
       | Self::PackageNotMounted { .. }
       | Self::PackageNumberNotFound { .. }
       | Self::PageNotFound
+      | Self::PasskeyNotFound
       | Self::PlaceholderNotFound { .. }
       | Self::ReadmeNotFound { .. }
       | Self::RevisionNotFound { .. }
       | Self::SignatureNotFound => StatusCode::NOT_FOUND,
       Self::HostNotAllowed { .. } => StatusCode::MISDIRECTED_REQUEST,
       Self::InviteLabelConflict { .. }
+      | Self::PasskeyConflict
       | Self::RevisionConflict { .. }
       | Self::UsernameTaken { .. } => StatusCode::CONFLICT,
       Self::CrossOriginRequest | Self::WriteForbidden => StatusCode::FORBIDDEN,

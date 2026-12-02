@@ -35,6 +35,9 @@
     <link href={{ up }} rel=up>
 %% }
     <script src=/static/page.js type=module></script>
+%% if let Some(json) = self.content.json() {
+    <script type=application/json>{{ Trusted(json.replace('<', "\\u003c")) }}</script>
+%% }
 %% if let Some(script) = self.content.script() {
     <script src={{ script }} type=module></script>
 %% }
@@ -42,14 +45,22 @@
   <body>
     <header>
       <nav>
-        <a href=/>Filepack</a>
-        <a href=/packages>Packages</a>
-        <a href=https://filepack.com/book>Book</a>
-        <a href=https://github.com/casey/filepack>GitHub</a>
-        <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
-%% if self.context.logged_in {
-        <span aria-label='Logged in' role=img title='Logged in'></span>
+        <div>
+          <a href=/>Filepack</a>
+          <a href=/packages>Packages</a>
+          <a href=https://filepack.com/book>Book</a>
+        </div>
+        <div>
+          <a href=https://github.com/casey/filepack>GitHub</a>
+          <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+%% if let Some(logged_in) = self.context.logged_in {
+%%   if logged_in {
+          <span aria-label='Logged in' class='button logged-in' role=img title='Logged in'></span>
+%%   } else {
+          <a aria-label='Log in' class='button logged-out' href=/login title='Log in'></a>
+%%   }
 %% }
+        </div>
       </nav>
     </header>
     <main>

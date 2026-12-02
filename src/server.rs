@@ -1,36 +1,52 @@
 use {
-  self::{deco_value::DecoValue, user_record::UserRecord},
+  self::{deco_value::DecoValue, passkey_record::PasskeyRecord, user_record::UserRecord},
   super::*,
   redb::{
     Database, MultimapTableDefinition, ReadOnlyTable, ReadableDatabase, ReadableMultimapTable,
-    ReadableTable, TableDefinition,
+    ReadableTable, ReadableTableMetadata, TableDefinition,
   },
   templates::{HistoryHtml, KeyHtml, PackageHtml, PackageTextHtml},
 };
 
+macro_rules! multimap_table {
+  { $name:ident, $table:literal, $key:ty, $value:ty } => {
+    const $name: MultimapTableDefinition<$key, $value> = MultimapTableDefinition::new($table);
+  }
+}
+
+macro_rules! table {
+  { $name:ident, $table:literal, $key:ty, $value:ty } => {
+    const $name: TableDefinition<$key, $value> = TableDefinition::new($table);
+  }
+}
+
 mod deco_value;
+mod passkey_record;
 mod user_record;
 
-const DIRECTORIES: TableDefinition<Hash, ()> = TableDefinition::new("directories");
-const HEADS: MultimapTableDefinition<RevisionHash, u64> = MultimapTableDefinition::new("heads");
-const INVITES: TableDefinition<Hash, Line> = TableDefinition::new("invites");
-const METADATA: TableDefinition<DatabaseMetadata, u64> = TableDefinition::new("metadata");
-const NUMBERS: TableDefinition<u64, RevisionHash> = TableDefinition::new("numbers");
-const PACKAGES: TableDefinition<Fingerprint, ()> = TableDefinition::new("packages");
-const REVISIONS: TableDefinition<RevisionHash, ()> = TableDefinition::new("revisions");
-const SESSIONS: TableDefinition<Hash, User> = TableDefinition::new("sessions");
-const SIGNATURES: TableDefinition<(RevisionHash, PublicKeyBytes), Hash> =
-  TableDefinition::new("signatures");
-const USERNAMES: TableDefinition<Username, User> = TableDefinition::new("usernames");
-const USERS: TableDefinition<User, DecoValue<UserRecord>> = TableDefinition::new("users");
+table! { DIRECTORIES, "directories", Hash, () }
+table! { INVITES, "invites", Hash, Line }
+table! { METADATA, "metadata", DatabaseMetadata, u64 }
+table! { NUMBERS, "numbers", u64, RevisionHash }
+table! { PACKAGES, "packages", Fingerprint, () }
+table! { PASSKEYS, "passkeys", CredentialId, DecoValue<PasskeyRecord> }
+table! { REVISIONS, "revisions", RevisionHash, () }
+table! { SESSIONS, "sessions", Hash, User }
+table! { SIGNATURES, "signatures", (RevisionHash, PublicKeyBytes), Hash }
+table! { USERNAMES, "usernames", Username, User }
+table! { USERS, "users", User, DecoValue<UserRecord> }
 
-const SCHEMA_VERSION: u64 = 13;
+multimap_table! { HEADS, "heads", RevisionHash, u64 }
+
+const SCHEMA_VERSION: u64 = 14;
 
 pub(crate) struct Server {
+  challenges: Mutex<VecDeque<(Challenge, Instant)>>,
   database: Database,
   files: Utf8PathBuf,
   incoming: Utf8PathBuf,
   unstable: bool,
+  users: AtomicU64,
 }
 
 impl Server {
@@ -66,6 +82,27 @@ impl Server {
         .filename(stem.filename(&image.format))
         .ty(image.resource_type()),
     )
+  }
+
+  #[cfg(test)]
+  pub(crate) fn challenge(&self) -> Challenge {
+    self.challenges.lock().unwrap().back().unwrap().0
+  }
+
+  pub(crate) fn create_challenge(&self) -> Challenge {
+    let now = Instant::now();
+
+    let challenge = Challenge::generate();
+
+    let mut challenges = self.challenges.lock().unwrap();
+
+    while challenges.front().is_some_and(|(_, expiry)| *expiry <= now) {
+      challenges.pop_front();
+    }
+
+    challenges.push_back((challenge, now + Challenge::TTL));
+
+    challenge
   }
 
   pub(crate) fn create_invite(&self, label: &Line) -> ServerResult<Invite> {
@@ -383,6 +420,10 @@ impl Server {
     )
   }
 
+  pub(crate) fn has_users(&self) -> bool {
+    self.users.load(atomic::Ordering::Relaxed) > 0
+  }
+
   pub(crate) fn head(&self, number: u64) -> ServerResult<api::number::Response> {
     let revision = self
       .database
@@ -478,6 +519,43 @@ impl Server {
       numbers,
       revisions,
     })
+  }
+
+  pub(crate) fn login(&self, assertion: &Assertion, url: &Url) -> ServerResult<Session> {
+    let PasskeyRecord { key, user } = self
+      .database
+      .begin_read()?
+      .open_table(PASSKEYS)?
+      .get(&assertion.id)?
+      .context(server_error::PasskeyNotFound)?
+      .value();
+
+    assertion
+      .verify(&key, url)
+      .context(server_error::PasskeyInvalid)?;
+
+    {
+      let now = Instant::now();
+
+      let mut challenges = self.challenges.lock().unwrap();
+
+      let index = challenges
+        .iter()
+        .position(|(challenge, expiry)| *challenge == assertion.challenge && *expiry > now)
+        .context(server_error::ChallengeExpired)?;
+
+      challenges.remove(index);
+    }
+
+    let session = Session::generate();
+
+    let tx = self.database.begin_write()?;
+
+    tx.open_table(SESSIONS)?.insert(&session.hash(), user)?;
+
+    tx.commit()?;
+
+    Ok(session)
   }
 
   pub(crate) fn media_item(
@@ -937,7 +1015,12 @@ impl Server {
       .context(server_error::RevisionCorrupt { revision })
   }
 
-  pub(crate) fn redeem_invite(&self, invite: Invite, username: &Username) -> ServerResult<Session> {
+  pub(crate) fn redeem_invite(
+    &self,
+    invite: Invite,
+    passkey: &Passkey,
+    username: &Username,
+  ) -> ServerResult<Session> {
     let tx = self.database.begin_write()?;
 
     let session = Session::generate();
@@ -958,17 +1041,33 @@ impl Server {
         },
       );
 
+      let mut passkeys = tx.open_table(PASSKEYS)?;
+
+      ensure!(
+        passkeys.get(&passkey.id)?.is_none(),
+        server_error::PasskeyConflict,
+      );
+
       let mut metadata = tx.open_table(METADATA)?;
 
       let user = User(metadata.get(DatabaseMetadata::User)?.unwrap().value());
 
       metadata.insert(DatabaseMetadata::User, &(user.0 + 1))?;
 
+      passkeys.insert(
+        &passkey.id,
+        PasskeyRecord {
+          key: passkey.key,
+          user,
+        },
+      )?;
+
       usernames.insert(username, user)?;
 
       tx.open_table(USERS)?.insert(
         user,
         UserRecord {
+          handle: invite.hash(),
           invite: label,
           username: username.clone(),
         },
@@ -978,6 +1077,8 @@ impl Server {
     }
 
     tx.commit()?;
+
+    self.users.fetch_add(1, atomic::Ordering::Relaxed);
 
     Ok(session)
   }
@@ -1403,6 +1504,7 @@ impl Server {
         tx.open_table(INVITES)?;
         tx.open_table(NUMBERS)?;
         tx.open_table(PACKAGES)?;
+        tx.open_table(PASSKEYS)?;
         tx.open_table(REVISIONS)?;
         tx.open_table(SESSIONS)?;
         tx.open_table(SIGNATURES)?;
@@ -1429,6 +1531,8 @@ impl Server {
       drop(tx);
     }
 
+    let users = database.begin_read()?.open_table(USERS)?.len()?;
+
     let files = data_dir.join("files");
     filesystem::create_dir_all(&files)?;
 
@@ -1436,10 +1540,12 @@ impl Server {
     filesystem::create_dir_all(&incoming)?;
 
     Ok(Self {
+      challenges: Mutex::new(VecDeque::new()),
       database,
       files,
       incoming,
       unstable,
+      users: AtomicU64::new(users),
     })
   }
 
@@ -1509,6 +1615,32 @@ mod tests {
   use super::*;
 
   #[test]
+  fn create_challenge_prunes_expired_challenges() {
+    let (_tempdir, data_dir) = tempdir();
+
+    let server = Server::with_data_dir(&data_dir, false).unwrap();
+
+    server
+      .challenges
+      .lock()
+      .unwrap()
+      .push_back((Challenge::generate(), Instant::now()));
+
+    let challenge = server.create_challenge();
+
+    assert_eq!(
+      server
+        .challenges
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(challenge, _expiry)| *challenge)
+        .collect::<Vec<Challenge>>(),
+      [challenge],
+    );
+  }
+
+  #[test]
   fn database_schema_version_mismatch() {
     let (_tempdir, data_dir) = tempdir();
 
@@ -1550,20 +1682,156 @@ mod tests {
   }
 
   #[test]
+  fn has_users() {
+    let (_tempdir, data_dir) = tempdir();
+
+    let server = Server::with_data_dir(&data_dir, false).unwrap();
+
+    assert!(!server.has_users());
+
+    let invite = server.create_invite(&"foo".parse().unwrap()).unwrap();
+
+    server
+      .redeem_invite(
+        invite,
+        &Authenticator::new(b"bar").passkey(),
+        &"baz".parse().unwrap(),
+      )
+      .unwrap();
+
+    assert!(server.has_users());
+
+    drop(server);
+
+    assert!(Server::with_data_dir(&data_dir, false).unwrap().has_users());
+  }
+
+  #[test]
+  fn login_creates_session() {
+    let (_tempdir, data_dir) = tempdir();
+
+    let server = Server::with_data_dir(&data_dir, false).unwrap();
+
+    let url = "https://foo".parse::<Url>().unwrap();
+
+    let [_, authenticator] = ["bar", "baz"].map(|name| {
+      let authenticator = Authenticator::new(name.as_bytes());
+
+      let invite = server.create_invite(&name.parse().unwrap()).unwrap();
+
+      server
+        .redeem_invite(invite, &authenticator.passkey(), &name.parse().unwrap())
+        .unwrap();
+
+      authenticator
+    });
+
+    let session = server
+      .login(
+        &authenticator
+          .login(&server.create_challenge(), &url)
+          .parse()
+          .unwrap(),
+        &url,
+      )
+      .unwrap();
+
+    assert_eq!(
+      server
+        .database
+        .begin_read()
+        .unwrap()
+        .open_table(SESSIONS)
+        .unwrap()
+        .get(&session.hash())
+        .unwrap()
+        .unwrap()
+        .value(),
+      User(1),
+    );
+  }
+
+  #[test]
+  fn login_rejects_expired_challenge() {
+    let (_tempdir, data_dir) = tempdir();
+
+    let server = Server::with_data_dir(&data_dir, false).unwrap();
+
+    let url = "https://foo".parse::<Url>().unwrap();
+
+    let authenticator = Authenticator::new(b"bar");
+
+    let invite = server.create_invite(&"baz".parse().unwrap()).unwrap();
+
+    server
+      .redeem_invite(invite, &authenticator.passkey(), &"qux".parse().unwrap())
+      .unwrap();
+
+    let challenge = Challenge::generate();
+
+    server
+      .challenges
+      .lock()
+      .unwrap()
+      .push_back((challenge, Instant::now()));
+
+    assert_matches!(
+      server.login(
+        &authenticator.login(&challenge, &url).parse().unwrap(),
+        &url
+      ),
+      Err(ServerError::ChallengeExpired),
+    );
+  }
+
+  #[test]
   fn redeem_invite_assigns_sequential_users() {
     let (_tempdir, data_dir) = tempdir();
 
     let server = Server::with_data_dir(&data_dir, false).unwrap();
 
-    for (label, username) in [("foo", "bar"), ("baz", "qux")] {
-      let invite = server.create_invite(&label.parse().unwrap()).unwrap();
+    let [(invite_a, passkey_a), (invite_b, passkey_b)] =
+      [("foo", "bar"), ("baz", "qux")].map(|(label, username)| {
+        let invite = server.create_invite(&label.parse().unwrap()).unwrap();
 
-      server
-        .redeem_invite(invite, &username.parse().unwrap())
-        .unwrap();
-    }
+        let passkey = Authenticator::new(label.as_bytes()).passkey();
+
+        server
+          .redeem_invite(invite, &passkey, &username.parse().unwrap())
+          .unwrap();
+
+        (invite, passkey)
+      });
 
     let tx = server.database.begin_read().unwrap();
+
+    assert_eq!(
+      tx.open_table(PASSKEYS)
+        .unwrap()
+        .iter()
+        .unwrap()
+        .map(|entry| {
+          let (id, value) = entry.unwrap();
+          (id.value(), value.value())
+        })
+        .collect::<Vec<(CredentialId, PasskeyRecord)>>(),
+      [
+        (
+          passkey_b.id,
+          PasskeyRecord {
+            key: passkey_b.key,
+            user: User(1),
+          },
+        ),
+        (
+          passkey_a.id,
+          PasskeyRecord {
+            key: passkey_a.key,
+            user: User(0),
+          },
+        ),
+      ],
+    );
 
     assert_eq!(
       tx.open_table(USERNAMES)
@@ -1595,6 +1863,7 @@ mod tests {
         (
           User(0),
           UserRecord {
+            handle: invite_a.hash(),
             invite: "foo".parse().unwrap(),
             username: "bar".parse().unwrap(),
           },
@@ -1602,6 +1871,7 @@ mod tests {
         (
           User(1),
           UserRecord {
+            handle: invite_b.hash(),
             invite: "baz".parse().unwrap(),
             username: "qux".parse().unwrap(),
           },
