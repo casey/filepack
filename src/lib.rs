@@ -125,6 +125,7 @@ use {
     lint_error::LintError,
     lint_selector::LintSelector,
     linter::Linter,
+    logged_out::LoggedOut,
     m4a_decoder::M4aDecoder,
     m4a_error::M4aError,
     magic::Magic,
@@ -479,6 +480,7 @@ mod lint_group;
 mod lint_selector;
 mod linter;
 mod loader;
+mod logged_out;
 mod m4a_decoder;
 mod m4a_error;
 mod magic;

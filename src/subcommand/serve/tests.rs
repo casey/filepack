@@ -2630,6 +2630,36 @@ fn invite_page_requires_https() {
 }
 
 #[test]
+fn invite_rejects_logged_in_user() {
+  let server = TestServer::builder()
+    .url("https://foo".parse().unwrap())
+    .build();
+
+  let session = server.register(&Authenticator::new(b"bar"), "baz");
+
+  let cookie = format!("{}={session}", Session::COOKIE);
+
+  let invite = server
+    .server
+    .create_invite(&"qux".parse().unwrap())
+    .unwrap();
+
+  server
+    .get(format!("/invite/{invite}"))
+    .header(header::COOKIE, &cookie)
+    .assert_error(StatusCode::FORBIDDEN, ServerError::LoggedIn)
+    .send();
+
+  server
+    .post(format!("/invite/{invite}"))
+    .header(header::COOKIE, &cookie)
+    .assert_error(StatusCode::FORBIDDEN, ServerError::LoggedIn)
+    .send();
+
+  assert!(server.server.has_invite(invite).unwrap());
+}
+
+#[test]
 fn license_not_found() {
   let server = TestServer::new();
 
