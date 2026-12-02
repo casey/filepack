@@ -60,6 +60,17 @@ button, footer > a[download] {
   }
 }
 
+fieldset {
+  border: none;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
 input {
   background-color: transparent;
   border-radius: var(--radius-small);
