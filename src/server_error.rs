@@ -95,10 +95,10 @@ pub(crate) enum ServerError {
   HostMissing,
   #[snafu(display("host `{host}` not allowed, use `--domain {host}` to allow it"))]
   HostNotAllowed { host: String },
+  #[snafu(display("HTTPS required"))]
+  Insecure,
   #[snafu(display("response invalid"))]
   InvalidResponse { source: http::Error },
-  #[snafu(display("invites require HTTPS"))]
-  InviteInsecure,
   #[snafu(display("invite with label `{label}` already exists"))]
   InviteLabelConflict { label: Line },
   #[snafu(display("invite not found"))]
@@ -197,8 +197,6 @@ pub(crate) enum ServerError {
   PageNotFound,
   #[snafu(display("passkey already registered"))]
   PasskeyConflict,
-  #[snafu(display("passkeys require HTTPS"))]
-  PasskeyInsecure,
   #[snafu(display("{source}"))]
   PasskeyInvalid { source: PasskeyError },
   #[snafu(display("passkey not found"))]
@@ -322,7 +320,7 @@ impl ServerError {
       | Self::HashParse { .. }
       | Self::HistoryByFingerprint { .. }
       | Self::HostMissing
-      | Self::InviteInsecure
+      | Self::Insecure
       | Self::NumberParse { .. }
       | Self::RevisionParse { .. }
       | Self::PackageMetadataDecode { .. }
@@ -330,7 +328,6 @@ impl ServerError {
       | Self::PackageMetadataTextUtf8 { .. }
       | Self::PackageRootUnverified { .. }
       | Self::PackageUnverified { .. }
-      | Self::PasskeyInsecure
       | Self::PasskeyInvalid { .. }
       | Self::PublicKeyParse { .. }
       | Self::RevisionDecode { .. }

@@ -174,6 +174,7 @@ use {
     revision_hash::RevisionHash,
     rights::Rights,
     rotation::Rotation,
+    secure::Secure,
     server::Server,
     server_error::ServerError,
     server_url::ServerUrl,
@@ -543,6 +544,7 @@ mod revision;
 mod revision_hash;
 mod rights;
 mod rotation;
+mod secure;
 mod server;
 mod server_error;
 mod server_state;

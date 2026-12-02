@@ -75,12 +75,10 @@ impl Route {
 #[route(POST, "/api/invite")]
 pub(crate) async fn api_create_invite(
   _: Authenticated,
+  _: Secure<ServerError>,
   server: ServerExtension,
-  server_config: ServerConfigExtension,
   DecoRequest(request): DecoRequest<api::invite::Request, { MIB }>,
 ) -> ServerResult<DecoResponse<api::invite::Response>> {
-  ensure!(server_config.is_secure(), server_error::InviteInsecure);
-
   block_in_place(|| {
     Ok(DecoResponse(api::invite::Response {
       invite: server.create_invite(&request.label)?,
@@ -405,9 +403,9 @@ pub(crate) async fn install_script() -> ServerResult<StaticAsset> {
 #[route(GET, "/invite/{invite}")]
 pub(crate) async fn invite(
   _: Public,
+  url: Secure,
   context: PageContext,
   server: ServerExtension,
-  server_config: ServerConfigExtension,
   Path(invite): Path<Invite>,
 ) -> PageResult<InviteHtml> {
   block_in_place(|| {
@@ -416,7 +414,7 @@ pub(crate) async fn invite(
     Ok(
       InviteHtml {
         invite,
-        options: Passkey::options(invite, server_config.secure_url()?),
+        options: Passkey::options(invite, &url),
       }
       .page(context),
     )
@@ -429,6 +427,7 @@ pub(crate) async fn invite(
 #[route(POST, "/invite/{invite}")]
 pub(crate) async fn invite_form(
   _: Public,
+  _: Secure,
   server: ServerExtension,
   invite: Path<Invite>,
   form: FormRequest<InviteForm>,
@@ -477,31 +476,25 @@ pub(crate) async fn license(
 #[route(GET, "/login")]
 pub(crate) async fn login(
   _: Public,
+  url: Secure,
   context: PageContext,
   server: ServerExtension,
-  server_config: ServerConfigExtension,
-) -> PageResult<LoginHtml> {
-  Ok(
-    LoginHtml {
-      options: Assertion::options(&server.create_challenge(), server_config.secure_url()?),
-    }
-    .page(context),
-  )
+) -> PageHtml<LoginHtml> {
+  LoginHtml {
+    options: Assertion::options(&server.create_challenge(), &url),
+  }
+  .page(context)
 }
 
 /// Log in with a passkey.
 #[route(POST, "/login")]
 pub(crate) async fn login_form(
   _: Public,
+  url: Secure,
   server: ServerExtension,
-  server_config: ServerConfigExtension,
   form: FormRequest<LoginForm>,
 ) -> Result<SessionRedirect, PageError> {
-  block_in_place(|| {
-    Ok(SessionRedirect(
-      server.login(&form.credential, server_config.secure_url()?)?,
-    ))
-  })
+  block_in_place(|| Ok(SessionRedirect(server.login(&form.credential, &url)?)))
 }
 
 /// Serve audio `item` of package with `fingerprint`.
@@ -987,6 +980,10 @@ mod tests {
 
     assert!(static_asset_route(&mut schemas).endpoint.public);
     assert!(!api_file_route(&mut schemas).endpoint.public);
+
+    assert!(api_create_invite_route(&mut schemas).endpoint.secure);
+    assert!(login_route(&mut schemas).endpoint.secure);
+    assert!(!api_file_route(&mut schemas).endpoint.secure);
 
     assert_eq!(
       api_numbers_route(&mut schemas).endpoint.description,
