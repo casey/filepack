@@ -1,5 +1,8 @@
 use {
-  self::{deco_value::DecoValue, passkey_record::PasskeyRecord, user_record::UserRecord},
+  self::{
+    deco_value::DecoValue, invite_record::InviteRecord, passkey_record::PasskeyRecord,
+    user_record::UserRecord,
+  },
   super::*,
   redb::{
     Database, MultimapTableDefinition, ReadOnlyTable, ReadableDatabase, ReadableMultimapTable,
@@ -21,11 +24,12 @@ macro_rules! table {
 }
 
 mod deco_value;
+mod invite_record;
 mod passkey_record;
 mod user_record;
 
 table! { DIRECTORIES, "directories", Hash, () }
-table! { INVITES, "invites", Hash, Line }
+table! { INVITES, "invites", Hash, DecoValue<InviteRecord> }
 table! { METADATA, "metadata", DatabaseMetadata, u64 }
 table! { NUMBERS, "numbers", u64, RevisionHash }
 table! { PACKAGES, "packages", Fingerprint, () }
@@ -38,7 +42,7 @@ table! { USERS, "users", User, DecoValue<UserRecord> }
 
 multimap_table! { HEADS, "heads", RevisionHash, u64 }
 
-const SCHEMA_VERSION: u64 = 15;
+const SCHEMA_VERSION: u64 = 16;
 
 pub(crate) struct Server {
   challenges: Mutex<VecDeque<(Challenge, Instant)>>,
@@ -106,6 +110,8 @@ impl Server {
   }
 
   pub(crate) fn create_invite(&self, label: &Line) -> ServerResult<Invite> {
+    let now = now().context(server_error::Time)?;
+
     let tx = self.database.begin_write()?;
 
     let invite = Invite::generate();
@@ -113,16 +119,24 @@ impl Server {
     {
       let mut invites = tx.open_table(INVITES)?;
 
+      invites.retain(|_invite, record| record.expiry > now)?;
+
       for entry in invites.iter()? {
         ensure!(
-          entry?.1.value() != *label,
+          entry?.1.value().label != *label,
           server_error::InviteLabelConflict {
             label: label.clone(),
           },
         );
       }
 
-      invites.insert(&invite.hash(), label)?;
+      invites.insert(
+        &invite.hash(),
+        InviteRecord {
+          expiry: now + Invite::TTL.as_secs(),
+          label: label.clone(),
+        },
+      )?;
     }
 
     tx.commit()?;
@@ -389,8 +403,13 @@ impl Server {
   }
 
   pub(crate) fn has_invite(&self, invite: Invite) -> ServerResult<bool> {
+    let now = now().context(server_error::Time)?;
     let tx = self.database.begin_read()?;
-    Ok(tx.open_table(INVITES)?.get(&invite.hash())?.is_some())
+    Ok(
+      tx.open_table(INVITES)?
+        .get(&invite.hash())?
+        .is_some_and(|record| record.value().expiry > now),
+    )
   }
 
   pub(crate) fn has_package(&self, fingerprint: Fingerprint) -> ServerResult<bool> {
@@ -1021,16 +1040,20 @@ impl Server {
     passkey: &Passkey,
     username: &Username,
   ) -> ServerResult<Session> {
+    let now = now().context(server_error::Time)?;
+
     let tx = self.database.begin_write()?;
 
     let session = Session::generate();
 
     {
-      let label = tx
+      let record = tx
         .open_table(INVITES)?
         .remove(&invite.hash())?
         .context(server_error::InviteNotFound)?
         .value();
+
+      ensure!(record.expiry > now, server_error::InviteNotFound);
 
       let mut usernames = tx.open_table(USERNAMES)?;
 
@@ -1068,7 +1091,7 @@ impl Server {
         user,
         UserRecord {
           handle: invite.hash(),
-          invite: label,
+          invite: record.label,
           username: username.clone(),
         },
       )?;
@@ -1641,6 +1664,58 @@ mod tests {
   }
 
   #[test]
+  fn create_invite_prunes_expired_invites() {
+    let (_tempdir, data_dir) = tempdir();
+
+    let server = Server::with_data_dir(&data_dir, false).unwrap();
+
+    expired_invite(&server);
+
+    let invite = server.create_invite(&"foo".parse().unwrap()).unwrap();
+
+    assert_eq!(
+      server
+        .database
+        .begin_read()
+        .unwrap()
+        .open_table(INVITES)
+        .unwrap()
+        .iter()
+        .unwrap()
+        .map(|entry| entry.unwrap().0.value())
+        .collect::<Vec<Hash>>(),
+      [invite.hash()],
+    );
+  }
+
+  #[test]
+  fn create_invite_sets_expiry() {
+    let (_tempdir, data_dir) = tempdir();
+
+    let server = Server::with_data_dir(&data_dir, false).unwrap();
+
+    let start = now().unwrap();
+
+    let invite = server.create_invite(&"foo".parse().unwrap()).unwrap();
+
+    let end = now().unwrap();
+
+    let expiry = server
+      .database
+      .begin_read()
+      .unwrap()
+      .open_table(INVITES)
+      .unwrap()
+      .get(&invite.hash())
+      .unwrap()
+      .unwrap()
+      .value()
+      .expiry;
+
+    assert!((start..=end).contains(&(expiry - Invite::TTL.as_secs())));
+  }
+
+  #[test]
   fn database_schema_version_mismatch() {
     let (_tempdir, data_dir) = tempdir();
 
@@ -1679,6 +1754,36 @@ mod tests {
       Server::with_data_dir(&data_dir, false).map(drop),
       Err(Error::DatabaseSchemaVersionMissing { backtrace: _ }),
     );
+  }
+
+  fn expired_invite(server: &Server) -> Invite {
+    let invite = Invite::generate();
+
+    let tx = server.database.begin_write().unwrap();
+
+    tx.open_table(INVITES)
+      .unwrap()
+      .insert(
+        &invite.hash(),
+        InviteRecord {
+          expiry: 0,
+          label: "foo".parse().unwrap(),
+        },
+      )
+      .unwrap();
+
+    tx.commit().unwrap();
+
+    invite
+  }
+
+  #[test]
+  fn has_invite_rejects_expired_invite() {
+    let (_tempdir, data_dir) = tempdir();
+
+    let server = Server::with_data_dir(&data_dir, false).unwrap();
+
+    assert!(!server.has_invite(expired_invite(&server)).unwrap());
   }
 
   #[test]
@@ -1877,6 +1982,22 @@ mod tests {
           },
         ),
       ],
+    );
+  }
+
+  #[test]
+  fn redeem_invite_rejects_expired_invite() {
+    let (_tempdir, data_dir) = tempdir();
+
+    let server = Server::with_data_dir(&data_dir, false).unwrap();
+
+    assert_matches!(
+      server.redeem_invite(
+        expired_invite(&server),
+        &Authenticator::new(b"bar").passkey(),
+        &"baz".parse().unwrap(),
+      ),
+      Err(ServerError::InviteNotFound),
     );
   }
 }
