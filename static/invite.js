@@ -17,6 +17,9 @@ form.addEventListener('submit', async (event) => {
   options.user.name = form.elements.username.value;
   options.user.displayName = form.elements.username.value;
 
+  let fieldset = form.querySelector('fieldset');
+  fieldset.disabled = true;
+
   try {
     let credential = await navigator.credentials.create({
       publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options),
@@ -29,6 +32,8 @@ form.addEventListener('submit', async (event) => {
     }
 
     return;
+  } finally {
+    fieldset.disabled = false;
   }
 
   form.submit();
