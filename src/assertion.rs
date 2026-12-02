@@ -165,7 +165,11 @@ mod tests {
 
     assert_eq!(
       Assertion::options(&challenge, &"https://foo".parse().unwrap()),
-      format!(r#"{{"challenge":"{challenge}","rpId":"foo","userVerification":"required"}}"#),
+      json!({
+        "challenge": challenge.to_string(),
+        "rpId": "foo",
+        "userVerification": "required",
+      }),
     );
   }
 

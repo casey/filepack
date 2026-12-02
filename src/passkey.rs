@@ -133,7 +133,16 @@ mod tests {
         Invite::EXAMPLE.parse().unwrap(),
         &"https://foo".parse().unwrap(),
       ),
-      r#"{"authenticatorSelection":{"residentKey":"required","userVerification":"required"},"challenge":"AAAAAAAAAAAAAAAAAAAAAA","pubKeyCredParams":[{"alg":-7,"type":"public-key"}],"rp":{"id":"foo","name":"Filepack"},"user":{"id":"5XLf-CMEcAuFalVaw6RVjQ3zZGo3J4FlACcKk8ZqrB4"}}"#,
+      json!({
+        "authenticatorSelection": {
+          "residentKey": "required",
+          "userVerification": "required",
+        },
+        "challenge": "AAAAAAAAAAAAAAAAAAAAAA",
+        "pubKeyCredParams": [{"alg": -7, "type": "public-key"}],
+        "rp": {"id": "foo", "name": "Filepack"},
+        "user": {"id": "5XLf-CMEcAuFalVaw6RVjQ3zZGo3J4FlACcKk8ZqrB4"},
+      }),
     );
   }
 }
