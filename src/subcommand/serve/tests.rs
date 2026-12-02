@@ -1183,7 +1183,7 @@ fn create_invite_requires_https() {
       .encode_to_vec(),
     )
     .status(StatusCode::BAD_REQUEST)
-    .assert_body("invites require HTTPS")
+    .assert_body("HTTPS required")
     .send();
 }
 
@@ -2580,7 +2580,9 @@ fn install_script() {
 
 #[test]
 fn invite_not_found() {
-  TestServer::new()
+  TestServer::builder()
+    .url("https://foo".parse().unwrap())
+    .build()
     .get(format!("/invite/{}", Invite::EXAMPLE))
     .assert_error(StatusCode::NOT_FOUND, ServerError::InviteNotFound)
     .send();
@@ -2623,7 +2625,7 @@ fn invite_page_requires_https() {
 
   server
     .get(format!("/invite/{invite}"))
-    .assert_error(StatusCode::BAD_REQUEST, ServerError::PasskeyInsecure)
+    .assert_error(StatusCode::BAD_REQUEST, ServerError::Insecure)
     .send();
 }
 
@@ -2764,9 +2766,16 @@ fn login_rejects_unknown_passkey() {
 
 #[test]
 fn login_requires_https() {
-  TestServer::new()
+  let server = TestServer::new();
+
+  server
     .get("/login")
-    .assert_error(StatusCode::BAD_REQUEST, ServerError::PasskeyInsecure)
+    .assert_error(StatusCode::BAD_REQUEST, ServerError::Insecure)
+    .send();
+
+  server
+    .post("/login")
+    .assert_error(StatusCode::BAD_REQUEST, ServerError::Insecure)
     .send();
 }
 
@@ -5315,6 +5324,7 @@ fn redeem_invite() {
       domain: "filepack.example".parse().unwrap(),
       key: PrivateKey::generate().public_key(),
     })
+    .url("https://foo".parse().unwrap())
     .build();
 
   let invite = server
@@ -5340,7 +5350,9 @@ fn redeem_invite() {
 
 #[test]
 fn redeem_invite_rejects_invalid_username() {
-  let server = TestServer::new();
+  let server = TestServer::builder()
+    .url("https://foo".parse().unwrap())
+    .build();
 
   let invite = server
     .server
@@ -5376,7 +5388,9 @@ fn redeem_invite_rejects_invalid_username() {
 
 #[test]
 fn redeem_invite_rejects_registered_passkey() {
-  let server = TestServer::new();
+  let server = TestServer::builder()
+    .url("https://foo".parse().unwrap())
+    .build();
 
   let authenticator = Authenticator::new(b"foo");
 
@@ -5399,7 +5413,9 @@ fn redeem_invite_rejects_registered_passkey() {
 
 #[test]
 fn redeem_invite_rejects_taken_username() {
-  let server = TestServer::new();
+  let server = TestServer::builder()
+    .url("https://foo".parse().unwrap())
+    .build();
 
   server.register(&Authenticator::new(b"foo"), "baz");
 
@@ -5431,7 +5447,9 @@ fn redeem_invite_rejects_taken_username() {
 
 #[test]
 fn redeem_invite_rejects_wrong_content_type() {
-  TestServer::new()
+  TestServer::builder()
+    .url("https://foo".parse().unwrap())
+    .build()
     .post(format!("/invite/{}", Invite::EXAMPLE))
     .body("username=foo")
     .assert_error(
@@ -5440,6 +5458,14 @@ fn redeem_invite_rejects_wrong_content_type() {
         source: FormRejection::InvalidFormContentType(InvalidFormContentType::default()),
       },
     )
+    .send();
+}
+
+#[test]
+fn redeem_invite_requires_https() {
+  TestServer::new()
+    .post(format!("/invite/{}", Invite::EXAMPLE))
+    .assert_error(StatusCode::BAD_REQUEST, ServerError::Insecure)
     .send();
 }
 

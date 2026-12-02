@@ -26,7 +26,7 @@ impl ServerConfig {
       .url
       .as_ref()
       .filter(|_| self.is_secure())
-      .context(server_error::PasskeyInsecure)
+      .context(server_error::Insecure)
   }
 }
 

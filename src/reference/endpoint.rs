@@ -10,4 +10,5 @@ pub struct Endpoint {
   pub range: bool,
   pub request: Option<Request>,
   pub response: Option<Response>,
+  pub secure: bool,
 }

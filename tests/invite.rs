@@ -56,7 +56,7 @@ fn invite_requires_https() {
   Test::new()
     .args(["invite", "--server", &server.address(), "bar"])
     .stderr(&format!(
-      "error: response from {}/api/invite failed with status 400 Bad Request: invites require HTTPS\n",
+      "error: response from {}/api/invite failed with status 400 Bad Request: HTTPS required\n",
       server.address(),
     ))
     .failure();

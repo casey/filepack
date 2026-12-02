@@ -8,6 +8,7 @@
 | property | value |
 |----------|-------|
 | authorization required | {{ endpoint.authenticated }} |
+| HTTPS or localhost required | {{ endpoint.secure }} |
 | range requests supported | {{ endpoint.range }} |
 %%   if !endpoint.parameters.is_empty() {
 
