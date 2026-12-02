@@ -96,6 +96,9 @@ The contents of a file.
 %%       Response::Html => {
 An HTML page.
 %%       }
+%%       Response::Json => {
+A JSON object.
+%%       }
 %%       Response::Redirect => {
 A redirect.
 %%       }

@@ -1,5 +1,3 @@
-import { json } from './page.js';
-
 let form = document.querySelector('form');
 
 if (!window.PublicKeyCredential?.parseRequestOptionsFromJSON) {
@@ -13,11 +11,15 @@ form.addEventListener('submit', async (event) => {
   let output = form.querySelector('output');
   output.textContent = '';
 
-  let options = json();
-
   try {
+    let response = await fetch('/challenge', { method: 'POST' });
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
     let credential = await navigator.credentials.get({
-      publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options),
+      publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(await response.json()),
     });
 
     form.elements.credential.value = JSON.stringify(credential.toJSON());

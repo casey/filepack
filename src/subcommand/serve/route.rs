@@ -33,6 +33,7 @@ impl Route {
       api_verify_signature_route(registry),
       artwork_route(registry),
       artwork_thumbnail_route(registry),
+      challenge_route(registry),
       colophon_route(registry),
       directory_route(registry),
       favicon_route(registry),
@@ -287,6 +288,16 @@ pub(crate) async fn artwork_thumbnail(
   block_in_place(|| Ok(server.artwork(*fingerprint, true)?.range(range)))
 }
 
+/// Create login challenge.
+#[route(POST, "/challenge")]
+pub(crate) async fn challenge(
+  _: Public,
+  url: Secure<ServerError>,
+  server: ServerExtension,
+) -> JsonResponse {
+  JsonResponse(Assertion::options(&server.create_challenge(), &url))
+}
+
 /// Serve colophon of package with `fingerprint`.
 ///
 /// `fingerprint`: Fingerprint of the package.
@@ -476,16 +487,8 @@ pub(crate) async fn license(
 
 /// Display login page.
 #[route(GET, "/login")]
-pub(crate) async fn login(
-  _: Public,
-  url: Secure,
-  context: PageContext,
-  server: ServerExtension,
-) -> PageHtml<LoginHtml> {
-  LoginHtml {
-    options: Assertion::options(&server.create_challenge(), &url),
-  }
-  .page(context)
+pub(crate) async fn login(_: Public, _: Secure, context: PageContext) -> PageHtml<LoginHtml> {
+  LoginHtml.page(context)
 }
 
 /// Log in with a passkey.
@@ -1126,6 +1129,11 @@ mod tests {
     assert_eq!(
       home_route(&mut schemas).endpoint.response,
       Some(crate::reference::Response::Html),
+    );
+
+    assert_eq!(
+      challenge_route(&mut schemas).endpoint.response,
+      Some(crate::reference::Response::Json),
     );
 
     assert_eq!(

@@ -996,6 +996,15 @@ fn artwork_thumbnail_response() {
 }
 
 #[test]
+fn challenge_requires_https() {
+  TestServer::new()
+    .post("/challenge")
+    .status(StatusCode::BAD_REQUEST)
+    .assert_body("HTTPS required")
+    .send();
+}
+
+#[test]
 fn closed_server_forbids_writes() {
   TestServer::builder()
     .write_config(WriteConfig::Forbidden)
@@ -2739,7 +2748,19 @@ fn login() {
 
   server.register(&authenticator, "baz");
 
-  server.get("/login").ignore_body().send();
+  server
+    .get("/login")
+    .assert_response(LoginHtml.page(PageContext {
+      base: Some(url.clone()),
+      logged_in: Some(false),
+    }))
+    .send();
+
+  server
+    .post("/challenge")
+    .assert_header(header::CONTENT_TYPE, "application/json")
+    .ignore_body()
+    .send();
 
   let assertion = authenticator.login(&server.server.challenge(), &url);
 

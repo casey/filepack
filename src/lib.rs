@@ -111,6 +111,7 @@ use {
     items::Items,
     json::Json,
     json_formatter::JsonFormatter,
+    json_response::JsonResponse,
     key_identifier::KeyIdentifier,
     key_identifier_error::KeyIdentifierError,
     key_name::KeyName,
@@ -463,6 +464,7 @@ mod items;
 mod iterator_ext;
 pub mod json;
 mod json_formatter;
+mod json_response;
 mod key_identifier;
 mod key_identifier_error;
 mod key_name;

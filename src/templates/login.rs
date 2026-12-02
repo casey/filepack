@@ -1,15 +1,9 @@
 use super::*;
 
 #[derive(Boilerplate)]
-pub(crate) struct LoginHtml {
-  pub(crate) options: serde_json::Value,
-}
+pub(crate) struct LoginHtml;
 
 impl Page for LoginHtml {
-  fn json(&self) -> Option<&serde_json::Value> {
-    Some(&self.options)
-  }
-
   fn script(&self) -> Option<&'static str> {
     Some("/static/login.js")
   }
