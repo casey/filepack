@@ -38,7 +38,7 @@ table! { USERS, "users", User, DecoValue<UserRecord> }
 
 multimap_table! { HEADS, "heads", RevisionHash, u64 }
 
-const SCHEMA_VERSION: u64 = 14;
+const SCHEMA_VERSION: u64 = 15;
 
 pub(crate) struct Server {
   challenges: Mutex<VecDeque<(Challenge, Instant)>>,

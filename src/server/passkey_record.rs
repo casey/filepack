@@ -18,7 +18,7 @@ mod tests {
   #[test]
   fn encoding() {
     assert_encoding(PasskeyRecord {
-      key: CredentialKey([0; CredentialKey::LEN]),
+      key: CredentialKey::Es256 { key: [0; 65] },
       user: User(0),
     });
   }

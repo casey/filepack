@@ -2,7 +2,7 @@ use {
   super::*,
   ring::{
     digest::{SHA256, digest},
-    signature::{ECDSA_P256_SHA256_ASN1, UnparsedPublicKey},
+    signature::{ECDSA_P256_SHA256_ASN1, RSA_PKCS1_2048_8192_SHA256, UnparsedPublicKey},
   },
 };
 
@@ -72,10 +72,16 @@ impl Assertion {
     let mut message = self.authenticator_data.clone();
     message.extend_from_slice(digest(&SHA256, &self.client_data).as_ref());
 
-    UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, key.0)
-      .verify(&message, &self.signature)
-      .ok()
-      .context(passkey_error::SignatureInvalid)
+    match key {
+      CredentialKey::Es256 { key } => {
+        UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, key).verify(&message, &self.signature)
+      }
+      CredentialKey::Rs256 { key } => {
+        UnparsedPublicKey::new(&RSA_PKCS1_2048_8192_SHA256, key).verify(&message, &self.signature)
+      }
+    }
+    .ok()
+    .context(passkey_error::SignatureInvalid)
   }
 }
 
@@ -236,6 +242,20 @@ mod tests {
       "webauthn.get",
       "passkey did not verify user",
     );
+  }
+
+  #[test]
+  fn verify_rs256() {
+    let authenticator = Authenticator::rs256(b"foo");
+
+    let url = "https://foo".parse::<Url>().unwrap();
+
+    authenticator
+      .login(&Challenge::generate(), &url)
+      .parse::<Assertion>()
+      .unwrap()
+      .verify(&authenticator.passkey().key, &url)
+      .unwrap();
   }
 
   #[test]
