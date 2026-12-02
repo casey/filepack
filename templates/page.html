@@ -36,7 +36,7 @@
 %% }
     <script src=/static/page.js type=module></script>
 %% if let Some(json) = self.content.json() {
-    <script type=application/json>{{ Trusted(json.replace('<', "\\u003c")) }}</script>
+    <script type=application/json>{{ Trusted(json.to_string().replace('<', "\\u003c")) }}</script>
 %% }
 %% if let Some(script) = self.content.script() {
     <script src={{ script }} type=module></script>

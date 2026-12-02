@@ -54,7 +54,7 @@ mod tests {
     assert_eq!(
       DisplayJson {
         style: Style::new(true),
-        value: &serde_json::json!({"foo": ["bar", 1, null]}),
+        value: &json!({"foo": ["bar", 1, null]}),
       }
       .to_string(),
       "{\n  \u{1b}[34;1m\"foo\"\u{1b}[0m: [\n    \u{1b}[32m\"bar\"\u{1b}[0m,\n    1,\n    \
@@ -67,7 +67,7 @@ mod tests {
     assert_eq!(
       DisplayJson {
         style: Style::new(false),
-        value: &serde_json::json!({"foo": ["bar", 1, null]}),
+        value: &json!({"foo": ["bar", 1, null]}),
       }
       .to_string(),
       "{\n  \"foo\": [\n    \"bar\",\n    1,\n    null\n  ]\n}",

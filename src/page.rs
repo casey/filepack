@@ -5,7 +5,7 @@ pub trait Page: Display + Sized {
     None
   }
 
-  fn json(&self) -> Option<String> {
+  fn json(&self) -> Option<&serde_json::Value> {
     None
   }
 

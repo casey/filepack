@@ -15,8 +15,8 @@ impl Passkey {
     0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00,
   ];
 
-  pub(crate) fn options(invite: Invite, url: &Url) -> String {
-    serde_json::json!({
+  pub(crate) fn options(invite: Invite, url: &Url) -> serde_json::Value {
+    json!({
       "authenticatorSelection": {
         "residentKey": "required",
         "userVerification": "required",
@@ -26,7 +26,6 @@ impl Passkey {
       "rp": {"id": url.host_str(), "name": "Filepack"},
       "user": {"id": Base64::encode(invite.hash().as_bytes())},
     })
-    .to_string()
   }
 }
 
@@ -95,7 +94,7 @@ mod tests {
     #[track_caller]
     fn case(id: &[u8], key: &[u8], algorithm: i64, expected: &str) {
       assert_eq!(
-        serde_json::json!({
+        json!({
           "rawId": Base64::encode(id),
           "response": {
             "publicKey": Base64::encode(key),

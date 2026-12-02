@@ -152,8 +152,8 @@ mod tests {
     }
 
     impl Page for JsonPage {
-      fn json(&self) -> Option<String> {
-        Some(r#"{"foo":"<"}"#.into())
+      fn json(&self) -> Option<serde_json::Value> {
+        Some(serde_json::json! {"foo":"<"})
       }
 
       fn title(&self) -> String {
