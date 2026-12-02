@@ -47,6 +47,7 @@ mod tests {
   #[test]
   fn round_trip() {
     let value = UserRecord {
+      handle: Hash::bytes(b"baz"),
       invite: "foo".parse().unwrap(),
       username: "bar".parse().unwrap(),
     };

@@ -5,6 +5,10 @@ pub trait Page: Display + Sized {
     None
   }
 
+  fn json(&self) -> Option<String> {
+    None
+  }
+
   fn next(&self) -> Option<String> {
     None
   }

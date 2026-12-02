@@ -91,90 +91,6 @@ mod tests {
     }
   }
 
-  struct ImagePage;
-
-  impl Display for ImagePage {
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-      write!(f, "foo")
-    }
-  }
-
-  impl Page for ImagePage {
-    fn open_graph_description(&self) -> Option<String> {
-      Some("qux".into())
-    }
-
-    fn open_graph_image(&self) -> Option<OpenGraphImage> {
-      Some(OpenGraphImage {
-        alt: "quux".into(),
-        dimensions: Dimensions {
-          height: 1,
-          width: 2,
-        },
-        path: "bar".into(),
-      })
-    }
-
-    fn open_graph_title(&self) -> Option<String> {
-      Some("baz".into())
-    }
-
-    fn title(&self) -> String {
-      "image".into()
-    }
-  }
-
-  struct NavigationPage;
-
-  impl Display for NavigationPage {
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-      write!(f, "bar")
-    }
-  }
-
-  impl Page for NavigationPage {
-    fn next(&self) -> Option<String> {
-      Some("/foo".into())
-    }
-
-    fn prev(&self) -> Option<String> {
-      Some("/bar".into())
-    }
-
-    fn shortcuts(&self) -> Vec<Shortcut> {
-      vec![Shortcut {
-        description: "foo",
-        keys: &['f'],
-      }]
-    }
-
-    fn title(&self) -> String {
-      "navigation".into()
-    }
-
-    fn up(&self) -> Option<String> {
-      Some("/baz".into())
-    }
-  }
-
-  struct ScriptPage;
-
-  impl Display for ScriptPage {
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-      write!(f, "bar")
-    }
-  }
-
-  impl Page for ScriptPage {
-    fn script(&self) -> Option<&'static str> {
-      Some("/foo.js")
-    }
-
-    fn title(&self) -> String {
-      "script".into()
-    }
-  }
-
   #[test]
   fn class() {
     assert_eq!(
@@ -199,11 +115,84 @@ mod tests {
             <body>
               <header>
                 <nav>
-                  <a href=/>Filepack</a>
-                  <a href=/packages>Packages</a>
-                  <a href=https://filepack.com/book>Book</a>
-                  <a href=https://github.com/casey/filepack>GitHub</a>
-                  <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                  <div>
+                    <a href=/>Filepack</a>
+                    <a href=/packages>Packages</a>
+                    <a href=https://filepack.com/book>Book</a>
+                  </div>
+                  <div>
+                    <a href=https://github.com/casey/filepack>GitHub</a>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                  </div>
+                </nav>
+              </header>
+              <main>
+                bar
+              </main>
+              <div id=shortcuts popover>
+                <dl>
+                  <div><dt><kbd>?</kbd></dt><dd>toggle shortcuts</dd></div>
+                </dl>
+              </div>
+            </body>
+          </html>
+        "
+      ),
+    );
+  }
+
+  #[test]
+  fn json() {
+    struct JsonPage;
+
+    impl Display for JsonPage {
+      fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        write!(f, "bar")
+      }
+    }
+
+    impl Page for JsonPage {
+      fn json(&self) -> Option<String> {
+        Some(r#"{"foo":"<"}"#.into())
+      }
+
+      fn title(&self) -> String {
+        "json".into()
+      }
+    }
+
+    assert_eq!(
+      JsonPage.page(PageContext::new()).to_string(),
+      unindent(
+        "
+          <!doctype html>
+          <html lang=en>
+            <head>
+              <meta charset=utf-8>
+              <meta name=viewport content='width=device-width,initial-scale=1.0'>
+              <title>json</title>
+              <meta name=description content='Filepack package server'>
+              <meta name=google content=notranslate>
+              <meta name=theme-color content=#dfa66c>
+              <meta property=og:site_name content=Filepack>
+              <meta property=og:title content='json'>
+              <meta property=og:type content=website>
+              <link href=/static/page.css rel=stylesheet>
+              <script src=/static/page.js type=module></script>
+              <script type=application/json>{\"foo\":\"\\u003c\"}</script>
+            </head>
+            <body>
+              <header>
+                <nav>
+                  <div>
+                    <a href=/>Filepack</a>
+                    <a href=/packages>Packages</a>
+                    <a href=https://filepack.com/book>Book</a>
+                  </div>
+                  <div>
+                    <a href=https://github.com/casey/filepack>GitHub</a>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                  </div>
                 </nav>
               </header>
               <main>
@@ -227,7 +216,7 @@ mod tests {
       ClassPage
         .page(PageContext {
           base: None,
-          logged_in: true,
+          logged_in: Some(true),
         })
         .to_string(),
       unindent(
@@ -250,12 +239,72 @@ mod tests {
             <body>
               <header>
                 <nav>
-                  <a href=/>Filepack</a>
-                  <a href=/packages>Packages</a>
-                  <a href=https://filepack.com/book>Book</a>
-                  <a href=https://github.com/casey/filepack>GitHub</a>
-                  <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
-                  <span aria-label='Logged in' role=img title='Logged in'></span>
+                  <div>
+                    <a href=/>Filepack</a>
+                    <a href=/packages>Packages</a>
+                    <a href=https://filepack.com/book>Book</a>
+                  </div>
+                  <div>
+                    <a href=https://github.com/casey/filepack>GitHub</a>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                    <span aria-label='Logged in' class='button logged-in' role=img title='Logged in'></span>
+                  </div>
+                </nav>
+              </header>
+              <main>
+                bar
+              </main>
+              <div id=shortcuts popover>
+                <dl>
+                  <div><dt><kbd>?</kbd></dt><dd>toggle shortcuts</dd></div>
+                </dl>
+              </div>
+            </body>
+          </html>
+        "
+      ),
+    );
+  }
+
+  #[test]
+  fn logged_out() {
+    assert_eq!(
+      ClassPage
+        .page(PageContext {
+          base: None,
+          logged_in: Some(false),
+        })
+        .to_string(),
+      unindent(
+        "
+          <!doctype html>
+          <html class='foo' lang=en>
+            <head>
+              <meta charset=utf-8>
+              <meta name=viewport content='width=device-width,initial-scale=1.0'>
+              <title>class</title>
+              <meta name=description content='Filepack package server'>
+              <meta name=google content=notranslate>
+              <meta name=theme-color content=#dfa66c>
+              <meta property=og:site_name content=Filepack>
+              <meta property=og:title content='class'>
+              <meta property=og:type content=website>
+              <link href=/static/page.css rel=stylesheet>
+              <script src=/static/page.js type=module></script>
+            </head>
+            <body>
+              <header>
+                <nav>
+                  <div>
+                    <a href=/>Filepack</a>
+                    <a href=/packages>Packages</a>
+                    <a href=https://filepack.com/book>Book</a>
+                  </div>
+                  <div>
+                    <a href=https://github.com/casey/filepack>GitHub</a>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                    <a aria-label='Log in' class='button logged-out' href=/login title='Log in'></a>
+                  </div>
                 </nav>
               </header>
               <main>
@@ -275,6 +324,39 @@ mod tests {
 
   #[test]
   fn navigation() {
+    struct NavigationPage;
+
+    impl Display for NavigationPage {
+      fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        write!(f, "bar")
+      }
+    }
+
+    impl Page for NavigationPage {
+      fn next(&self) -> Option<String> {
+        Some("/foo".into())
+      }
+
+      fn prev(&self) -> Option<String> {
+        Some("/bar".into())
+      }
+
+      fn shortcuts(&self) -> Vec<Shortcut> {
+        vec![Shortcut {
+          description: "foo",
+          keys: &['f'],
+        }]
+      }
+
+      fn title(&self) -> String {
+        "navigation".into()
+      }
+
+      fn up(&self) -> Option<String> {
+        Some("/baz".into())
+      }
+    }
+
     assert_eq!(
       NavigationPage.page(PageContext::new()).to_string(),
       unindent(
@@ -300,11 +382,15 @@ mod tests {
             <body>
               <header>
                 <nav>
-                  <a href=/>Filepack</a>
-                  <a href=/packages>Packages</a>
-                  <a href=https://filepack.com/book>Book</a>
-                  <a href=https://github.com/casey/filepack>GitHub</a>
-                  <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                  <div>
+                    <a href=/>Filepack</a>
+                    <a href=/packages>Packages</a>
+                    <a href=https://filepack.com/book>Book</a>
+                  </div>
+                  <div>
+                    <a href=https://github.com/casey/filepack>GitHub</a>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                  </div>
                 </nav>
               </header>
               <main>
@@ -328,11 +414,44 @@ mod tests {
 
   #[test]
   fn open_graph_image() {
+    struct ImagePage;
+
+    impl Display for ImagePage {
+      fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        write!(f, "foo")
+      }
+    }
+
+    impl Page for ImagePage {
+      fn open_graph_description(&self) -> Option<String> {
+        Some("qux".into())
+      }
+
+      fn open_graph_image(&self) -> Option<OpenGraphImage> {
+        Some(OpenGraphImage {
+          alt: "quux".into(),
+          dimensions: Dimensions {
+            height: 1,
+            width: 2,
+          },
+          path: "bar".into(),
+        })
+      }
+
+      fn open_graph_title(&self) -> Option<String> {
+        Some("baz".into())
+      }
+
+      fn title(&self) -> String {
+        "image".into()
+      }
+    }
+
     assert_eq!(
       ImagePage
         .page(PageContext {
           base: Some("https://example.com".parse().unwrap()),
-          logged_in: false,
+          logged_in: None,
         })
         .to_string(),
       unindent(
@@ -361,11 +480,15 @@ mod tests {
             <body>
               <header>
                 <nav>
-                  <a href=/>Filepack</a>
-                  <a href=/packages>Packages</a>
-                  <a href=https://filepack.com/book>Book</a>
-                  <a href=https://github.com/casey/filepack>GitHub</a>
-                  <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                  <div>
+                    <a href=/>Filepack</a>
+                    <a href=/packages>Packages</a>
+                    <a href=https://filepack.com/book>Book</a>
+                  </div>
+                  <div>
+                    <a href=https://github.com/casey/filepack>GitHub</a>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                  </div>
                 </nav>
               </header>
               <main>
@@ -405,11 +528,15 @@ mod tests {
             <body>
               <header>
                 <nav>
-                  <a href=/>Filepack</a>
-                  <a href=/packages>Packages</a>
-                  <a href=https://filepack.com/book>Book</a>
-                  <a href=https://github.com/casey/filepack>GitHub</a>
-                  <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                  <div>
+                    <a href=/>Filepack</a>
+                    <a href=/packages>Packages</a>
+                    <a href=https://filepack.com/book>Book</a>
+                  </div>
+                  <div>
+                    <a href=https://github.com/casey/filepack>GitHub</a>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                  </div>
                 </nav>
               </header>
               <main>
@@ -437,6 +564,24 @@ mod tests {
 
   #[test]
   fn script() {
+    struct ScriptPage;
+
+    impl Display for ScriptPage {
+      fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        write!(f, "bar")
+      }
+    }
+
+    impl Page for ScriptPage {
+      fn script(&self) -> Option<&'static str> {
+        Some("/foo.js")
+      }
+
+      fn title(&self) -> String {
+        "script".into()
+      }
+    }
+
     assert_eq!(
       ScriptPage.page(PageContext::new()).to_string(),
       unindent(
@@ -460,11 +605,15 @@ mod tests {
             <body>
               <header>
                 <nav>
-                  <a href=/>Filepack</a>
-                  <a href=/packages>Packages</a>
-                  <a href=https://filepack.com/book>Book</a>
-                  <a href=https://github.com/casey/filepack>GitHub</a>
-                  <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                  <div>
+                    <a href=/>Filepack</a>
+                    <a href=/packages>Packages</a>
+                    <a href=https://filepack.com/book>Book</a>
+                  </div>
+                  <div>
+                    <a href=https://github.com/casey/filepack>GitHub</a>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                  </div>
                 </nav>
               </header>
               <main>

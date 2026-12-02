@@ -20,6 +20,14 @@ impl ServerConfig {
       .iter()
       .find(|mount| mount.name.as_deref() == Some(name))
   }
+
+  pub(crate) fn secure_url(&self) -> ServerResult<&Url> {
+    self
+      .url
+      .as_ref()
+      .filter(|_| self.is_secure())
+      .context(server_error::PasskeyInsecure)
+  }
 }
 
 #[cfg(test)]

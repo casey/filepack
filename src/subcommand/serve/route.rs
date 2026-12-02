@@ -42,8 +42,11 @@ impl Route {
       home_route(registry),
       install_script_route(registry),
       invite_route(registry),
+      invite_form_route(registry),
       key_route(registry),
       license_route(registry),
+      login_route(registry),
+      login_form_route(registry),
       media_audio_item_route(registry),
       media_image_item_route(registry),
       media_image_item_thumbnail_route(registry),
@@ -63,7 +66,6 @@ impl Route {
       package_readme_route(registry),
       packages_route(registry),
       readme_route(registry),
-      redeem_invite_route(registry),
       static_asset_route(registry),
     ]
   }
@@ -405,12 +407,38 @@ pub(crate) async fn invite(
   _: Public,
   context: PageContext,
   server: ServerExtension,
+  server_config: ServerConfigExtension,
   Path(invite): Path<Invite>,
 ) -> PageResult<InviteHtml> {
   block_in_place(|| {
     ensure!(server.has_invite(invite)?, server_error::InviteNotFound);
 
-    Ok(InviteHtml { invite }.page(context))
+    Ok(
+      InviteHtml {
+        invite,
+        options: Passkey::options(invite, server_config.secure_url()?),
+      }
+      .page(context),
+    )
+  })
+}
+
+/// Redeem `invite` for a session.
+///
+/// `invite`: Invite to redeem.
+#[route(POST, "/invite/{invite}")]
+pub(crate) async fn invite_form(
+  _: Public,
+  server: ServerExtension,
+  invite: Path<Invite>,
+  form: FormRequest<InviteForm>,
+) -> Result<SessionRedirect, PageError> {
+  block_in_place(|| {
+    Ok(SessionRedirect(server.redeem_invite(
+      *invite,
+      &form.credential,
+      &form.username,
+    )?))
   })
 }
 
@@ -442,6 +470,37 @@ pub(crate) async fn license(
         .package_text(fingerprint, PackageText::License(index))?
         .range(range),
     )
+  })
+}
+
+/// Display login page.
+#[route(GET, "/login")]
+pub(crate) async fn login(
+  _: Public,
+  context: PageContext,
+  server: ServerExtension,
+  server_config: ServerConfigExtension,
+) -> PageResult<LoginHtml> {
+  Ok(
+    LoginHtml {
+      options: Assertion::options(&server.create_challenge(), server_config.secure_url()?),
+    }
+    .page(context),
+  )
+}
+
+/// Log in with a passkey.
+#[route(POST, "/login")]
+pub(crate) async fn login_form(
+  _: Public,
+  server: ServerExtension,
+  server_config: ServerConfigExtension,
+  form: FormRequest<LoginForm>,
+) -> Result<SessionRedirect, PageError> {
+  block_in_place(|| {
+    Ok(SessionRedirect(
+      server.login(&form.credential, server_config.secure_url()?)?,
+    ))
   })
 }
 
@@ -882,23 +941,6 @@ pub(crate) async fn readme(
   })
 }
 
-/// Redeem `invite` for a session.
-///
-/// `invite`: Invite to redeem.
-#[route(POST, "/invite/{invite}")]
-pub(crate) async fn redeem_invite(
-  _: Public,
-  server: ServerExtension,
-  invite: Path<Invite>,
-  form: FormRequest<InviteForm>,
-) -> Result<SessionRedirect, PageError> {
-  block_in_place(|| {
-    Ok(SessionRedirect(
-      server.redeem_invite(*invite, &form.username)?,
-    ))
-  })
-}
-
 /// Serve static asset at `path`.
 ///
 /// `path`: Path of the static asset.
@@ -919,18 +961,27 @@ mod tests {
     assert!(!api_file_route(&mut schemas).endpoint.authenticated);
 
     assert_eq!(
-      redeem_invite_route(&mut schemas).endpoint.request,
+      invite_form_route(&mut schemas).endpoint.request,
       Some(crate::reference::Request::Form {
-        fields: vec![json::Field {
-          description:
-            "Username for the new account. At most 40 characters matching\n`[a-z][a-z0-9-]*` \
-                        with no double or trailing hyphens."
-              .into(),
-          example: Some("vincent-ocasla".into()),
-          name: "username".into(),
-          optional: false,
-          schema: "Username".into(),
-        }],
+        fields: vec![
+          json::Field {
+            description: "WebAuthn registration response.".into(),
+            example: None,
+            name: "credential".into(),
+            optional: false,
+            schema: "Passkey".into(),
+          },
+          json::Field {
+            description:
+              "Username for the new account. At most 40 characters matching\n`[a-z][a-z0-9-]*` \
+               with no double or trailing hyphens."
+                .into(),
+            example: Some("vincent-ocasla".into()),
+            name: "username".into(),
+            optional: false,
+            schema: "Username".into(),
+          },
+        ],
       }),
     );
 

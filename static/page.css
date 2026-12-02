@@ -251,6 +251,12 @@ body > header > nav {
   display: flex;
   font-size: 1.25em;
   gap: var(--space-4);
+  justify-content: space-between;
+
+  div {
+    display: flex;
+    gap: var(--space-4);
+  }
 
   a {
     color: var(--muted);
@@ -265,24 +271,21 @@ body > header > nav {
     color: var(--text);
   }
 
-  a:last-of-type {
-    margin-inline-start: auto;
-  }
-
-  button, span {
+  .button, button {
     align-self: center;
     border-radius: 50%;
     font-size: 0.7em;
     height: 1.5em;
+    padding: 0;
     width: 1.5em;
   }
 
-  button {
-    padding: 0;
+  .logged-in {
+    background-color: var(--muted);
   }
 
-  span {
-    background-color: var(--muted);
+  .logged-out {
+    border: 1px solid currentColor;
   }
 }
 

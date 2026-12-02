@@ -31,3 +31,7 @@ document.addEventListener('keydown', (event) => {
     window.location = link.href;
   }
 });
+
+export function json() {
+  return JSON.parse(document.querySelector('script[type="application/json"]').textContent);
+}

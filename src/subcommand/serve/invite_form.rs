@@ -3,6 +3,8 @@ use super::*;
 /// Form to redeem an invite.
 #[derive(Deserialize, Json)]
 pub(crate) struct InviteForm {
+  /// WebAuthn registration response.
+  pub(crate) credential: Passkey,
   /// Username for the new account. At most 40 characters matching
   /// `[a-z][a-z0-9-]*` with no double or trailing hyphens.
   #[json(example = "vincent-ocasla")]
