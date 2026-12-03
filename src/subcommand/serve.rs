@@ -51,6 +51,7 @@ mod write_config;
 
 const CROSS_ORIGIN_RESOURCE_POLICY: HeaderName =
   HeaderName::from_static("cross-origin-resource-policy");
+const SEC_FETCH_MODE: HeaderName = HeaderName::from_static("sec-fetch-mode");
 const SEC_FETCH_SITE: HeaderName = HeaderName::from_static("sec-fetch-site");
 
 static THREAD_COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -527,7 +528,17 @@ impl Serve {
 
     let (mut parts, body) = request.into_parts();
 
-    Self::authorize(domain, key, &public_routes, &mut parts).await?;
+    match Self::authorize(domain, key, &public_routes, &mut parts).await {
+      Err(ServerError::AuthorizationMissing)
+        if parts
+          .headers
+          .get(SEC_FETCH_MODE)
+          .is_some_and(|mode| mode == "navigate") =>
+      {
+        return Ok(Redirect::to("/login").into_response());
+      }
+      result => result?,
+    }
 
     let mut response = next.run(Request::from_parts(parts, body)).await;
 
