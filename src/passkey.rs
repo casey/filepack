@@ -1,5 +1,20 @@
 use super::*;
 
+pub(crate) use self::{
+  assertion::Assertion, challenge::Challenge, credential_id::CredentialId,
+  credential_key::CredentialKey,
+};
+
+#[cfg(test)]
+pub(crate) use self::authenticator::Authenticator;
+
+mod assertion;
+#[cfg(test)]
+mod authenticator;
+mod challenge;
+mod credential_id;
+mod credential_key;
+
 /// Passkey credential ID and public key.
 #[derive(Debug, DeserializeFromStr, Json, PartialEq)]
 #[json(string)]

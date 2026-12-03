@@ -4,5 +4,5 @@ use super::*;
 #[derive(Deserialize, Json)]
 pub(crate) struct LoginForm {
   /// WebAuthn authentication response.
-  pub(crate) credential: Assertion,
+  pub(crate) credential: passkey::Assertion,
 }

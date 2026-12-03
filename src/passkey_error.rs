@@ -7,7 +7,10 @@ pub(crate) enum PasskeyError {
   Algorithm { algorithm: i64 },
   #[snafu(display("invalid passkey challenge"))]
   ChallengeInvalid,
-  #[snafu(display("passkey credential ID longer than {} bytes", CredentialId::MAX_LEN))]
+  #[snafu(display(
+    "passkey credential ID longer than {} bytes",
+    passkey::CredentialId::MAX_LEN,
+  ))]
   IdLength,
   #[snafu(display("invalid passkey public key"))]
   Key,

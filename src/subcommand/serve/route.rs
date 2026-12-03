@@ -295,7 +295,10 @@ pub(crate) async fn challenge(
   url: Secure<ServerError>,
   server: ServerExtension,
 ) -> JsonResponse {
-  JsonResponse(Assertion::options(&server.create_challenge(), &url))
+  JsonResponse(passkey::Assertion::options(
+    &server.create_challenge(),
+    &url,
+  ))
 }
 
 /// Serve colophon of package with `fingerprint`.
