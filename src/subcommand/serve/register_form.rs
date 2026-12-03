@@ -1,8 +1,8 @@
 use super::*;
 
-/// Form to redeem an invite.
+/// Form to register an account.
 #[derive(Deserialize, Json)]
-pub(crate) struct InviteForm {
+pub(crate) struct RegisterForm {
   /// WebAuthn registration response.
   pub(crate) credential: Passkey,
   /// Username for the new account. At most 40 characters matching
