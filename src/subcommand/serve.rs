@@ -1,9 +1,9 @@
 use {
   self::{
-    error_chain::ErrorChain, host_port::HostPort, invite_form::InviteForm, login_form::LoginForm,
+    error_chain::ErrorChain, host_port::HostPort, login_form::LoginForm,
     packages_query::PackagesQuery, public_routes::PublicRoutes, read_config::ReadConfig,
-    redirect_config::RedirectConfig, redirect_destination::RedirectDestination, scheme::Scheme,
-    spawn_config::SpawnConfig,
+    redirect_config::RedirectConfig, redirect_destination::RedirectDestination,
+    register_form::RegisterForm, scheme::Scheme, spawn_config::SpawnConfig,
   },
   super::*,
   axum::{
@@ -23,8 +23,8 @@ use {
     caches::DirCache,
   },
   templates::{
-    DirectoryHtml, FilesHtml, HistoryHtml, HomeHtml, InviteHtml, ItemHtml, KeyHtml, LoginHtml,
-    MediaHtml, PackageHtml, PackageTextHtml, PackagesHtml,
+    DirectoryHtml, FilesHtml, HistoryHtml, HomeHtml, ItemHtml, KeyHtml, LoginHtml, MediaHtml,
+    PackageHtml, PackageTextHtml, PackagesHtml, RegisterHtml,
   },
   tokio::{net::TcpListener, runtime, task::block_in_place},
   tower_http::set_header::SetResponseHeaderLayer,
@@ -34,13 +34,13 @@ pub(crate) use self::{server_config::ServerConfig, write_config::WriteConfig};
 
 mod error_chain;
 mod host_port;
-mod invite_form;
 mod login_form;
 mod packages_query;
 mod public_routes;
 mod read_config;
 mod redirect_config;
 mod redirect_destination;
+mod register_form;
 pub(crate) mod route;
 mod scheme;
 mod server_config;
@@ -344,7 +344,7 @@ impl Serve {
         let invite = segment
           .parse::<Invite>()
           .context(server_error::InviteParse)?;
-        Ok(Redirect::permanent(&format!("/invite/{invite}")))
+        Ok(Redirect::permanent(&format!("/register/{invite}")))
       } else if segment.starts_with(&Tag::Package.prefix()) {
         let fingerprint = segment
           .parse::<Fingerprint>()

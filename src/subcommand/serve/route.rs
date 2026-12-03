@@ -42,8 +42,6 @@ impl Route {
       files_route(registry),
       home_route(registry),
       install_script_route(registry),
-      invite_route(registry),
-      invite_form_route(registry),
       key_route(registry),
       license_route(registry),
       login_route(registry),
@@ -68,6 +66,8 @@ impl Route {
       package_readme_route(registry),
       packages_route(registry),
       readme_route(registry),
+      register_route(registry),
+      register_form_route(registry),
       static_asset_route(registry),
     ]
   }
@@ -410,52 +410,6 @@ pub(crate) async fn home(context: PageContext, server: ServerExtension) -> PageR
 #[route(GET, "/install.sh")]
 pub(crate) async fn install_script() -> ServerResult<StaticAsset> {
   StaticAsset::get("install.sh")
-}
-
-/// Display `invite`.
-///
-/// `invite`: Invite to redeem.
-#[route(GET, "/invite/{invite}")]
-pub(crate) async fn invite(
-  _: LoggedOut,
-  _: Public,
-  url: Secure,
-  context: PageContext,
-  server: ServerExtension,
-  Path(invite): Path<Invite>,
-) -> PageResult<InviteHtml> {
-  block_in_place(|| {
-    ensure!(server.has_invite(invite)?, server_error::InviteNotFound);
-
-    Ok(
-      InviteHtml {
-        invite,
-        options: Passkey::options(invite, &url),
-      }
-      .page(context),
-    )
-  })
-}
-
-/// Redeem `invite` for a session.
-///
-/// `invite`: Invite to redeem.
-#[route(POST, "/invite/{invite}")]
-pub(crate) async fn invite_form(
-  _: LoggedOut,
-  _: Public,
-  _: Secure,
-  server: ServerExtension,
-  invite: Path<Invite>,
-  form: FormRequest<InviteForm>,
-) -> Result<SessionRedirect, PageError> {
-  block_in_place(|| {
-    Ok(SessionRedirect(server.redeem_invite(
-      *invite,
-      &form.credential,
-      &form.username,
-    )?))
-  })
 }
 
 /// Display signatures made by `key`.
@@ -962,6 +916,52 @@ pub(crate) async fn readme(
   })
 }
 
+/// Display registration form.
+///
+/// `invite`: Invite to redeem.
+#[route(GET, "/register/{invite}")]
+pub(crate) async fn register(
+  _: LoggedOut,
+  _: Public,
+  url: Secure,
+  context: PageContext,
+  server: ServerExtension,
+  Path(invite): Path<Invite>,
+) -> PageResult<RegisterHtml> {
+  block_in_place(|| {
+    ensure!(server.has_invite(invite)?, server_error::InviteNotFound);
+
+    Ok(
+      RegisterHtml {
+        invite,
+        options: Passkey::options(invite, &url),
+      }
+      .page(context),
+    )
+  })
+}
+
+/// Process registration form.
+///
+/// `invite`: Invite to redeem.
+#[route(POST, "/register/{invite}")]
+pub(crate) async fn register_form(
+  _: LoggedOut,
+  _: Public,
+  _: Secure,
+  server: ServerExtension,
+  invite: Path<Invite>,
+  form: FormRequest<RegisterForm>,
+) -> Result<SessionRedirect, PageError> {
+  block_in_place(|| {
+    Ok(SessionRedirect(server.redeem_invite(
+      *invite,
+      &form.credential,
+      &form.username,
+    )?))
+  })
+}
+
 /// Serve static asset at `path`.
 ///
 /// `path`: Path of the static asset.
@@ -982,7 +982,7 @@ mod tests {
     assert!(!api_file_route(&mut schemas).endpoint.authenticated);
 
     assert_eq!(
-      invite_form_route(&mut schemas).endpoint.request,
+      register_form_route(&mut schemas).endpoint.request,
       Some(crate::reference::Request::Form {
         fields: vec![
           json::Field {

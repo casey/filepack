@@ -2592,59 +2592,17 @@ fn invite_not_found() {
   TestServer::builder()
     .url("https://foo".parse().unwrap())
     .build()
-    .get(format!("/invite/{}", Invite::EXAMPLE))
+    .get(format!("/register/{}", Invite::EXAMPLE))
     .assert_error(StatusCode::NOT_FOUND, ServerError::InviteNotFound)
     .send();
 }
 
 #[test]
-fn invite_page() {
-  let url = "https://bar".parse::<Url>().unwrap();
-
-  let server = TestServer::builder().url(url.clone()).build();
-
-  let invite = server
-    .server
-    .create_invite(&"foo".parse().unwrap())
-    .unwrap();
-
-  server
-    .get(format!("/invite/{invite}"))
-    .assert_response(
-      InviteHtml {
-        invite,
-        options: Passkey::options(invite, &url),
-      }
-      .page(PageContext {
-        base: Some(url),
-        username: None,
-        users: false,
-      }),
-    )
-    .send();
-}
-
-#[test]
-fn invite_page_requires_https() {
-  let server = TestServer::new();
-
-  let invite = server
-    .server
-    .create_invite(&"foo".parse().unwrap())
-    .unwrap();
-
-  server
-    .get(format!("/invite/{invite}"))
-    .assert_error(StatusCode::BAD_REQUEST, ServerError::Insecure)
-    .send();
-}
-
-#[test]
-fn invite_redirects_to_invite() {
+fn invite_redirects_to_register() {
   TestServer::new()
     .get(format!("/{}", Invite::EXAMPLE))
     .status(StatusCode::PERMANENT_REDIRECT)
-    .assert_header(header::LOCATION, format!("/invite/{}", Invite::EXAMPLE))
+    .assert_header(header::LOCATION, format!("/register/{}", Invite::EXAMPLE))
     .send();
 }
 
@@ -2664,13 +2622,13 @@ fn invite_rejects_logged_in_user() {
     .unwrap();
 
   server
-    .get(format!("/invite/{invite}"))
+    .get(format!("/register/{invite}"))
     .header(header::COOKIE, &cookie)
     .assert_error(StatusCode::FORBIDDEN, ServerError::LoggedIn)
     .send();
 
   server
-    .post(format!("/invite/{invite}"))
+    .post(format!("/register/{invite}"))
     .header(header::COOKIE, &cookie)
     .assert_error(StatusCode::FORBIDDEN, ServerError::LoggedIn)
     .send();
@@ -5341,11 +5299,11 @@ fn private_allows_public_routes() {
   server
     .get(format!("/{}", Invite::EXAMPLE))
     .status(StatusCode::PERMANENT_REDIRECT)
-    .assert_header(header::LOCATION, format!("/invite/{}", Invite::EXAMPLE))
+    .assert_header(header::LOCATION, format!("/register/{}", Invite::EXAMPLE))
     .send();
 
   server
-    .get("/invite/foo/bar")
+    .get("/register/foo/bar")
     .status(StatusCode::UNAUTHORIZED)
     .assert_body("missing authorization header")
     .send();
@@ -5471,14 +5429,14 @@ fn redeem_invite() {
   let registration = passkey::Authenticator::new(b"foo").registration();
 
   server
-    .post(format!("/invite/{invite}"))
+    .post(format!("/register/{invite}"))
     .form(&[("credential", registration.as_str()), ("username", "bar")])
     .status(StatusCode::SEE_OTHER)
     .assert_header(header::LOCATION, "/")
     .send();
 
   server
-    .post(format!("/invite/{invite}"))
+    .post(format!("/register/{invite}"))
     .form(&[("credential", registration.as_str()), ("username", "baz")])
     .assert_error(StatusCode::NOT_FOUND, ServerError::InviteNotFound)
     .send();
@@ -5497,7 +5455,7 @@ fn redeem_invite_rejects_invalid_username() {
 
   let error = ServerError::Form {
     source: RUNTIME
-      .block_on(Form::<InviteForm>::from_request(
+      .block_on(Form::<RegisterForm>::from_request(
         Request::builder()
           .method(Method::POST)
           .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
@@ -5515,7 +5473,7 @@ fn redeem_invite_rejects_invalid_username() {
   );
 
   server
-    .post(format!("/invite/{invite}"))
+    .post(format!("/register/{invite}"))
     .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
     .body("username=Bar")
     .assert_error(StatusCode::BAD_REQUEST, error)
@@ -5538,7 +5496,7 @@ fn redeem_invite_rejects_registered_passkey() {
     .unwrap();
 
   server
-    .post(format!("/invite/{invite}"))
+    .post(format!("/register/{invite}"))
     .form(&[
       ("credential", authenticator.registration().as_str()),
       ("username", "qux"),
@@ -5563,7 +5521,7 @@ fn redeem_invite_rejects_taken_username() {
   let registration = passkey::Authenticator::new(b"qux").registration();
 
   server
-    .post(format!("/invite/{invite}"))
+    .post(format!("/register/{invite}"))
     .form(&[("credential", registration.as_str()), ("username", "baz")])
     .assert_error(
       StatusCode::CONFLICT,
@@ -5574,7 +5532,7 @@ fn redeem_invite_rejects_taken_username() {
     .send();
 
   server
-    .post(format!("/invite/{invite}"))
+    .post(format!("/register/{invite}"))
     .form(&[("credential", registration.as_str()), ("username", "qux")])
     .status(StatusCode::SEE_OTHER)
     .assert_header(header::LOCATION, "/")
@@ -5586,7 +5544,7 @@ fn redeem_invite_rejects_wrong_content_type() {
   TestServer::builder()
     .url("https://foo".parse().unwrap())
     .build()
-    .post(format!("/invite/{}", Invite::EXAMPLE))
+    .post(format!("/register/{}", Invite::EXAMPLE))
     .body("username=foo")
     .assert_error(
       StatusCode::UNSUPPORTED_MEDIA_TYPE,
@@ -5600,7 +5558,7 @@ fn redeem_invite_rejects_wrong_content_type() {
 #[test]
 fn redeem_invite_requires_https() {
   TestServer::new()
-    .post(format!("/invite/{}", Invite::EXAMPLE))
+    .post(format!("/register/{}", Invite::EXAMPLE))
     .assert_error(StatusCode::BAD_REQUEST, ServerError::Insecure)
     .send();
 }
@@ -5627,6 +5585,48 @@ fn redirect_omits_default_ports() {
     .as_str(),
     "https://foo/",
   );
+}
+
+#[test]
+fn register_page() {
+  let url = "https://bar".parse::<Url>().unwrap();
+
+  let server = TestServer::builder().url(url.clone()).build();
+
+  let invite = server
+    .server
+    .create_invite(&"foo".parse().unwrap())
+    .unwrap();
+
+  server
+    .get(format!("/register/{invite}"))
+    .assert_response(
+      RegisterHtml {
+        invite,
+        options: Passkey::options(invite, &url),
+      }
+      .page(PageContext {
+        base: Some(url),
+        username: None,
+        users: false,
+      }),
+    )
+    .send();
+}
+
+#[test]
+fn register_page_requires_https() {
+  let server = TestServer::new();
+
+  let invite = server
+    .server
+    .create_invite(&"foo".parse().unwrap())
+    .unwrap();
+
+  server
+    .get(format!("/register/{invite}"))
+    .assert_error(StatusCode::BAD_REQUEST, ServerError::Insecure)
+    .send();
 }
 
 #[test]

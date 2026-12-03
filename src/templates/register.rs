@@ -1,18 +1,18 @@
 use super::*;
 
 #[derive(Boilerplate)]
-pub(crate) struct InviteHtml {
+pub(crate) struct RegisterHtml {
   pub(crate) invite: Invite,
   pub(crate) options: serde_json::Value,
 }
 
-impl Page for InviteHtml {
+impl Page for RegisterHtml {
   fn json(&self) -> Option<&serde_json::Value> {
     Some(&self.options)
   }
 
   fn script(&self) -> Option<&'static str> {
-    Some("/static/invite.js")
+    Some("/static/register.js")
   }
 
   fn title(&self) -> String {
