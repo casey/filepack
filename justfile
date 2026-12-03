@@ -175,3 +175,10 @@ book:
   mdbook serve book --open &
   trap 'kill $!' EXIT
   cargo watch --clear --ignore book --ignore Cargo.lock --exec 'lrun --package generate'
+
+invite: build
+  ./target/debug/filepack \
+    invite \
+    --auth master \
+    --server localhost:8000 \
+    `shuf -n1 /usr/share/dict/words`

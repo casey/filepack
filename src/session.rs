@@ -10,6 +10,13 @@ impl Session {
   const LEN: usize = 16;
   const MAX_AGE: u64 = 400 * 24 * 60 * 60;
 
+  pub(crate) fn expire() -> String {
+    format!(
+      "{}=; HttpOnly; Max-Age=0; Path=/; SameSite=Lax; Secure",
+      Self::COOKIE,
+    )
+  }
+
   pub(crate) fn generate() -> Self {
     Self(rand::random())
   }
@@ -18,7 +25,7 @@ impl Session {
     Hash::bytes(&self.0)
   }
 
-  pub(crate) fn header(self) -> String {
+  pub(crate) fn set(self) -> String {
     format!(
       "{}={self}; HttpOnly; Max-Age={}; Path=/; SameSite=Lax; Secure",
       Self::COOKIE,
@@ -59,9 +66,17 @@ mod tests {
   }
 
   #[test]
-  fn header() {
+  fn expire() {
     assert_eq!(
-      Session::EXAMPLE.parse::<Session>().unwrap().header(),
+      Session::expire(),
+      "__Host-session=; HttpOnly; Max-Age=0; Path=/; SameSite=Lax; Secure",
+    );
+  }
+
+  #[test]
+  fn set() {
+    assert_eq!(
+      Session::EXAMPLE.parse::<Session>().unwrap().set(),
       "__Host-session=session100000000000000000000000000000000; HttpOnly; Max-Age=34560000; \
        Path=/; SameSite=Lax; Secure",
     );

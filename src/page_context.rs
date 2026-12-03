@@ -7,7 +7,8 @@ use {
 #[derive(Default)]
 pub struct PageContext {
   pub(crate) base: Option<Url>,
-  pub(crate) logged_in: Option<bool>,
+  pub(crate) username: Option<Username>,
+  pub(crate) users: bool,
 }
 
 impl PageContext {
@@ -27,11 +28,11 @@ impl<S: Send + Sync> FromRequestParts<S> for PageContext {
         .unwrap()
         .url
         .clone(),
-      logged_in: if parts.extensions.get::<Arc<Server>>().unwrap().has_users() {
-        Some(parts.extensions.get::<Session>().is_some())
-      } else {
-        None
-      },
+      username: parts
+        .extensions
+        .get::<Login>()
+        .map(|login| login.username.clone()),
+      users: parts.extensions.get::<Arc<Server>>().unwrap().has_users(),
     })
   }
 }

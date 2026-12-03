@@ -249,7 +249,7 @@ impl Serve {
     }
 
     if matches!(parts.method, Method::GET | Method::HEAD)
-      && parts.extensions.get::<Session>().is_some()
+      && parts.extensions.get::<Login>().is_some()
     {
       return Ok(());
     }
@@ -850,9 +850,9 @@ impl Serve {
       .headers()
       .typed_get::<headers::Cookie>()
       .and_then(|cookie| cookie.get(Session::COOKIE)?.parse::<Session>().ok())
-      && block_in_place(|| server.has_session(session))?
+      && let Some(username) = block_in_place(|| server.username(session))?
     {
-      request.extensions_mut().insert(session);
+      request.extensions_mut().insert(Login { session, username });
     }
 
     Ok(next.run(request).await)

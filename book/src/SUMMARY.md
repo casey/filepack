@@ -209,6 +209,7 @@ Summary
   - [/key/\{key\}](web/key-key.md)
   - [/license/\{fingerprint\}/\{index\}](web/license-fingerprint-index.md)
   - [/login](web/login.md)
+  - [/logout](web/logout.md)
   - [/media/audio/\{fingerprint\}/item/\{item\}](web/media-audio-fingerprint-item-item.md)
   - [/media/image/\{fingerprint\}/item/\{item\}](web/media-image-fingerprint-item-item.md)
   - [/media/image/\{fingerprint\}/item/\{item\}/thumbnail](web/media-image-fingerprint-item-item-thumbnail.md)

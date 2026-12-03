@@ -216,7 +216,8 @@ mod tests {
       ClassPage
         .page(PageContext {
           base: None,
-          logged_in: Some(true),
+          username: Some("baz".parse().unwrap()),
+          users: true,
         })
         .to_string(),
       unindent(
@@ -247,7 +248,7 @@ mod tests {
                   <div>
                     <a href=https://github.com/casey/filepack>GitHub</a>
                     <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
-                    <span aria-label='Logged in' class='button logged-in' role=img title='Logged in'></span>
+                    <button aria-label='Logged in' class=logged-in popovertarget=account title='Logged in'></button>
                   </div>
                 </nav>
               </header>
@@ -259,6 +260,10 @@ mod tests {
                   <div><dt><kbd>?</kbd></dt><dd>toggle shortcuts</dd></div>
                 </dl>
               </div>
+              <form action=/logout id=account method=post popover>
+                <span>baz</span>
+                <button>Log out</button>
+              </form>
             </body>
           </html>
         "
@@ -272,7 +277,8 @@ mod tests {
       ClassPage
         .page(PageContext {
           base: None,
-          logged_in: Some(false),
+          username: None,
+          users: true,
         })
         .to_string(),
       unindent(
@@ -451,7 +457,8 @@ mod tests {
       ImagePage
         .page(PageContext {
           base: Some("https://example.com".parse().unwrap()),
-          logged_in: None,
+          username: None,
+          users: false,
         })
         .to_string(),
       unindent(

@@ -48,6 +48,7 @@ impl Route {
       license_route(registry),
       login_route(registry),
       login_form_route(registry),
+      logout_route(registry),
       media_audio_item_route(registry),
       media_image_item_route(registry),
       media_image_item_thumbnail_route(registry),
@@ -503,6 +504,22 @@ pub(crate) async fn login_form(
   form: FormRequest<LoginForm>,
 ) -> Result<SessionRedirect, PageError> {
   block_in_place(|| Ok(SessionRedirect(server.login(&form.credential, &url)?)))
+}
+
+/// Log out.
+#[route(POST, "/logout")]
+pub(crate) async fn logout(
+  _: Public,
+  server: ServerExtension,
+  login: Option<Extension<Login>>,
+) -> Result<LogoutRedirect, PageError> {
+  block_in_place(|| {
+    if let Some(Extension(login)) = login {
+      server.logout(login.session)?;
+    }
+
+    Ok(LogoutRedirect)
+  })
 }
 
 /// Serve audio `item` of package with `fingerprint`.

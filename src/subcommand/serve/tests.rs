@@ -2617,7 +2617,8 @@ fn invite_page() {
       }
       .page(PageContext {
         base: Some(url),
-        logged_in: None,
+        username: None,
+        users: false,
       }),
     )
     .send();
@@ -2727,7 +2728,8 @@ fn logged_out() {
     .get("/files")
     .assert_response(FilesHtml { files: Vec::new() }.page(PageContext {
       base: None,
-      logged_in: Some(false),
+      username: None,
+      users: true,
     }))
     .send();
 }
@@ -2752,7 +2754,8 @@ fn login() {
     .get("/login")
     .assert_response(LoginHtml.page(PageContext {
       base: Some(url.clone()),
-      logged_in: Some(false),
+      username: None,
+      users: true,
     }))
     .send();
 
@@ -2829,6 +2832,30 @@ fn login_requires_https() {
     .post("/login")
     .assert_error(StatusCode::BAD_REQUEST, ServerError::Insecure)
     .send();
+}
+
+#[test]
+fn logout() {
+  let server = TestServer::builder()
+    .read_config(ReadConfig::Private {
+      domain: "filepack.example".parse().unwrap(),
+      key: PrivateKey::generate().public_key(),
+    })
+    .build();
+
+  let session = server.register(&passkey::Authenticator::new(b"foo"), "bar");
+
+  for _ in 0..2 {
+    server
+      .post("/logout")
+      .header(header::COOKIE, format!("{}={session}", Session::COOKIE))
+      .status(StatusCode::SEE_OTHER)
+      .assert_header(header::LOCATION, "/login")
+      .assert_header(header::SET_COOKIE, Session::expire())
+      .send();
+
+    assert_eq!(server.server.username(session).unwrap(), None);
+  }
 }
 
 #[test]
@@ -4678,7 +4705,8 @@ fn package_page_og_image() {
       }
       .page(PageContext {
         base: Some(url),
-        logged_in: None,
+        username: None,
+        users: false,
       }),
     )
     .send();
@@ -5235,7 +5263,8 @@ fn private_accepts_session_for_safe_methods() {
     .header(header::COOKIE, &cookie)
     .assert_response(FilesHtml { files: Vec::new() }.page(PageContext {
       base: None,
-      logged_in: Some(true),
+      username: Some("bar".parse().unwrap()),
+      users: true,
     }))
     .send();
 

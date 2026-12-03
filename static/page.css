@@ -292,7 +292,8 @@ body > header > nav {
   }
 
   .logged-in {
-    background-color: var(--muted);
+    background-color: currentColor;
+    border-color: currentColor;
   }
 
   .logged-out {
@@ -313,6 +314,20 @@ body > header > nav {
 
   dt {
     font-style: normal;
+  }
+}
+
+#account {
+  background-color: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2);
+  position-area: bottom span-left;
+
+  &:popover-open {
+    display: grid;
+    gap: var(--space-2);
   }
 }
 

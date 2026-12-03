@@ -423,11 +423,6 @@ impl Server {
     )
   }
 
-  pub(crate) fn has_session(&self, session: Session) -> ServerResult<bool> {
-    let tx = self.database.begin_read()?;
-    Ok(tx.open_table(SESSIONS)?.get(&session.hash())?.is_some())
-  }
-
   pub(crate) fn has_signature(&self, signature: &Attestation) -> ServerResult<bool> {
     Ok(
       self
@@ -575,6 +570,16 @@ impl Server {
     tx.commit()?;
 
     Ok(session)
+  }
+
+  pub(crate) fn logout(&self, session: Session) -> ServerResult {
+    let tx = self.database.begin_write()?;
+
+    tx.open_table(SESSIONS)?.remove(&session.hash())?;
+
+    tx.commit()?;
+
+    Ok(())
   }
 
   pub(crate) fn media_item(
@@ -1218,6 +1223,18 @@ impl Server {
     let hash = self.verified_package_file(fingerprint, path)?;
     let bytes = self.read_file(hash)?;
     String::from_utf8(bytes).context(server_error::PackageTextCorrupt { fingerprint, path })
+  }
+
+  pub(crate) fn username(&self, session: Session) -> ServerResult<Option<Username>> {
+    let tx = self.database.begin_read()?;
+
+    let Some(user) = tx.open_table(SESSIONS)?.get(&session.hash())? else {
+      return Ok(None);
+    };
+
+    let record = tx.open_table(USERS)?.get(user.value())?.unwrap().value();
+
+    Ok(Some(record.username))
   }
 
   fn verified_package_file(
