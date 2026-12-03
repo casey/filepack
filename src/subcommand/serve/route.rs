@@ -510,6 +510,7 @@ pub(crate) async fn login_form(
 #[route(POST, "/logout")]
 pub(crate) async fn logout(
   _: Public,
+  read_config: ReadConfigExtension,
   server: ServerExtension,
   login: Option<Extension<Login>>,
 ) -> Result<LogoutRedirect, PageError> {
@@ -518,7 +519,9 @@ pub(crate) async fn logout(
       server.logout(login.session)?;
     }
 
-    Ok(LogoutRedirect)
+    Ok(LogoutRedirect {
+      private: matches!(read_config.as_ref(), ReadConfig::Private { .. }),
+    })
   })
 }
 

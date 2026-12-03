@@ -2859,6 +2859,15 @@ fn logout() {
 }
 
 #[test]
+fn logout_redirects_to_home_on_public_server() {
+  TestServer::new()
+    .post("/logout")
+    .status(StatusCode::SEE_OTHER)
+    .assert_header(header::LOCATION, "/")
+    .send();
+}
+
+#[test]
 fn malformed_fingerprint_returns_error() {
   TestServer::new()
     .get("/package1INVALID")
@@ -5308,6 +5317,21 @@ fn private_allows_public_routes() {
     .get("/invite/foo/bar")
     .status(StatusCode::UNAUTHORIZED)
     .assert_body("missing authorization header")
+    .send();
+}
+
+#[test]
+fn private_redirects_navigation_to_login() {
+  TestServer::builder()
+    .read_config(ReadConfig::Private {
+      domain: "filepack.example".parse().unwrap(),
+      key: PrivateKey::generate().public_key(),
+    })
+    .build()
+    .get("/")
+    .header(SEC_FETCH_MODE, "navigate")
+    .status(StatusCode::SEE_OTHER)
+    .assert_header(header::LOCATION, "/login")
     .send();
 }
 
