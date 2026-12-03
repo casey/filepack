@@ -33,7 +33,7 @@ table! { INVITES, "invites", Hash, DecoValue<InviteRecord> }
 table! { METADATA, "metadata", DatabaseMetadata, u64 }
 table! { NUMBERS, "numbers", u64, RevisionHash }
 table! { PACKAGES, "packages", Fingerprint, () }
-table! { PASSKEYS, "passkeys", CredentialId, DecoValue<PasskeyRecord> }
+table! { PASSKEYS, "passkeys", passkey::CredentialId, DecoValue<PasskeyRecord> }
 table! { REVISIONS, "revisions", RevisionHash, () }
 table! { SESSIONS, "sessions", Hash, User }
 table! { SIGNATURES, "signatures", (RevisionHash, PublicKeyBytes), Hash }
@@ -45,7 +45,7 @@ multimap_table! { HEADS, "heads", RevisionHash, u64 }
 const SCHEMA_VERSION: u64 = 16;
 
 pub(crate) struct Server {
-  challenges: Mutex<VecDeque<(Challenge, Instant)>>,
+  challenges: Mutex<VecDeque<(passkey::Challenge, Instant)>>,
   database: Database,
   files: Utf8PathBuf,
   incoming: Utf8PathBuf,
@@ -89,14 +89,14 @@ impl Server {
   }
 
   #[cfg(test)]
-  pub(crate) fn challenge(&self) -> Challenge {
+  pub(crate) fn challenge(&self) -> passkey::Challenge {
     self.challenges.lock().unwrap().back().unwrap().0
   }
 
-  pub(crate) fn create_challenge(&self) -> Challenge {
+  pub(crate) fn create_challenge(&self) -> passkey::Challenge {
     let now = Instant::now();
 
-    let challenge = Challenge::generate();
+    let challenge = passkey::Challenge::generate();
 
     let mut challenges = self.challenges.lock().unwrap();
 
@@ -104,7 +104,7 @@ impl Server {
       challenges.pop_front();
     }
 
-    challenges.push_back((challenge, now + Challenge::TTL));
+    challenges.push_back((challenge, now + passkey::Challenge::TTL));
 
     challenge
   }
@@ -540,7 +540,7 @@ impl Server {
     })
   }
 
-  pub(crate) fn login(&self, assertion: &Assertion, url: &Url) -> ServerResult<Session> {
+  pub(crate) fn login(&self, assertion: &passkey::Assertion, url: &Url) -> ServerResult<Session> {
     let PasskeyRecord { key, user } = self
       .database
       .begin_read()?
@@ -1647,7 +1647,7 @@ mod tests {
       .challenges
       .lock()
       .unwrap()
-      .push_back((Challenge::generate(), Instant::now()));
+      .push_back((passkey::Challenge::generate(), Instant::now()));
 
     let challenge = server.create_challenge();
 
@@ -1658,7 +1658,7 @@ mod tests {
         .unwrap()
         .iter()
         .map(|(challenge, _expiry)| *challenge)
-        .collect::<Vec<Challenge>>(),
+        .collect::<Vec<passkey::Challenge>>(),
       [challenge],
     );
   }
@@ -1799,7 +1799,7 @@ mod tests {
     server
       .redeem_invite(
         invite,
-        &Authenticator::new(b"bar").passkey(),
+        &passkey::Authenticator::new(b"bar").passkey(),
         &"baz".parse().unwrap(),
       )
       .unwrap();
@@ -1820,7 +1820,7 @@ mod tests {
     let url = "https://foo".parse::<Url>().unwrap();
 
     let [_, authenticator] = ["bar", "baz"].map(|name| {
-      let authenticator = Authenticator::new(name.as_bytes());
+      let authenticator = passkey::Authenticator::new(name.as_bytes());
 
       let invite = server.create_invite(&name.parse().unwrap()).unwrap();
 
@@ -1864,7 +1864,7 @@ mod tests {
 
     let url = "https://foo".parse::<Url>().unwrap();
 
-    let authenticator = Authenticator::new(b"bar");
+    let authenticator = passkey::Authenticator::new(b"bar");
 
     let invite = server.create_invite(&"baz".parse().unwrap()).unwrap();
 
@@ -1872,7 +1872,7 @@ mod tests {
       .redeem_invite(invite, &authenticator.passkey(), &"qux".parse().unwrap())
       .unwrap();
 
-    let challenge = Challenge::generate();
+    let challenge = passkey::Challenge::generate();
 
     server
       .challenges
@@ -1899,7 +1899,7 @@ mod tests {
       [("foo", "bar"), ("baz", "qux")].map(|(label, username)| {
         let invite = server.create_invite(&label.parse().unwrap()).unwrap();
 
-        let passkey = Authenticator::new(label.as_bytes()).passkey();
+        let passkey = passkey::Authenticator::new(label.as_bytes()).passkey();
 
         server
           .redeem_invite(invite, &passkey, &username.parse().unwrap())
@@ -1919,7 +1919,7 @@ mod tests {
           let (id, value) = entry.unwrap();
           (id.value(), value.value())
         })
-        .collect::<Vec<(CredentialId, PasskeyRecord)>>(),
+        .collect::<Vec<(passkey::CredentialId, PasskeyRecord)>>(),
       [
         (
           passkey_b.id,
@@ -1994,7 +1994,7 @@ mod tests {
     assert_matches!(
       server.redeem_invite(
         expired_invite(&server),
-        &Authenticator::new(b"bar").passkey(),
+        &passkey::Authenticator::new(b"bar").passkey(),
         &"baz".parse().unwrap(),
       ),
       Err(ServerError::InviteNotFound),

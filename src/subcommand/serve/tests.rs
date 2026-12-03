@@ -418,7 +418,7 @@ impl TestServer {
     TestRequestBuilder::new(Method::PUT, path, self.router.clone())
   }
 
-  fn register(&self, authenticator: &Authenticator, username: &str) -> Session {
+  fn register(&self, authenticator: &passkey::Authenticator, username: &str) -> Session {
     let invite = self
       .server
       .create_invite(&username.parse().unwrap())
@@ -2644,7 +2644,7 @@ fn invite_rejects_logged_in_user() {
     .url("https://foo".parse().unwrap())
     .build();
 
-  let session = server.register(&Authenticator::new(b"bar"), "baz");
+  let session = server.register(&passkey::Authenticator::new(b"bar"), "baz");
 
   let cookie = format!("{}={session}", Session::COOKIE);
 
@@ -2721,7 +2721,7 @@ fn license_response() {
 fn logged_out() {
   let server = TestServer::new();
 
-  server.register(&Authenticator::new(b"foo"), "bar");
+  server.register(&passkey::Authenticator::new(b"foo"), "bar");
 
   server
     .get("/files")
@@ -2744,7 +2744,7 @@ fn login() {
     .url(url.clone())
     .build();
 
-  let authenticator = Authenticator::new(b"bar");
+  let authenticator = passkey::Authenticator::new(b"bar");
 
   server.register(&authenticator, "baz");
 
@@ -2784,9 +2784,10 @@ fn login_rejects_invalid_signature() {
 
   let server = TestServer::builder().url(url.clone()).build();
 
-  server.register(&Authenticator::new(b"bar"), "baz");
+  server.register(&passkey::Authenticator::new(b"bar"), "baz");
 
-  let assertion = Authenticator::new(b"bar").login(&server.server.create_challenge(), &url);
+  let assertion =
+    passkey::Authenticator::new(b"bar").login(&server.server.create_challenge(), &url);
 
   server
     .post("/login")
@@ -2804,7 +2805,7 @@ fn login_rejects_invalid_signature() {
 fn login_rejects_unknown_passkey() {
   let url = "https://foo".parse::<Url>().unwrap();
 
-  let assertion = Authenticator::new(b"bar").login(&Challenge::generate(), &url);
+  let assertion = passkey::Authenticator::new(b"bar").login(&passkey::Challenge::generate(), &url);
 
   TestServer::builder()
     .url(url)
@@ -5225,7 +5226,7 @@ fn private_accepts_session_for_safe_methods() {
     })
     .build();
 
-  let session = server.register(&Authenticator::new(b"foo"), "bar");
+  let session = server.register(&passkey::Authenticator::new(b"foo"), "bar");
 
   let cookie = format!("{}={session}", Session::COOKIE);
 
@@ -5383,7 +5384,7 @@ fn redeem_invite() {
     .create_invite(&"foo".parse().unwrap())
     .unwrap();
 
-  let registration = Authenticator::new(b"foo").registration();
+  let registration = passkey::Authenticator::new(b"foo").registration();
 
   server
     .post(format!("/invite/{invite}"))
@@ -5443,7 +5444,7 @@ fn redeem_invite_rejects_registered_passkey() {
     .url("https://foo".parse().unwrap())
     .build();
 
-  let authenticator = Authenticator::new(b"foo");
+  let authenticator = passkey::Authenticator::new(b"foo");
 
   server.register(&authenticator, "bar");
 
@@ -5468,14 +5469,14 @@ fn redeem_invite_rejects_taken_username() {
     .url("https://foo".parse().unwrap())
     .build();
 
-  server.register(&Authenticator::new(b"foo"), "baz");
+  server.register(&passkey::Authenticator::new(b"foo"), "baz");
 
   let invite = server
     .server
     .create_invite(&"bar".parse().unwrap())
     .unwrap();
 
-  let registration = Authenticator::new(b"qux").registration();
+  let registration = passkey::Authenticator::new(b"qux").registration();
 
   server
     .post(format!("/invite/{invite}"))

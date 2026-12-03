@@ -26,7 +26,6 @@ use {
     arguments::Arguments,
     array_decoder::ArrayDecoder,
     array_encoder::ArrayEncoder,
-    assertion::Assertion,
     attestation_error::AttestationError,
     attribute::Attribute,
     audio::Audio,
@@ -40,7 +39,6 @@ use {
     bit_reader::BitReader,
     bytes_error::BytesError,
     cause::Cause,
-    challenge::Challenge,
     checked_url::CheckedUrl,
     chroma_subsampling::ChromaSubsampling,
     claims::Claims,
@@ -53,8 +51,6 @@ use {
     compression::Compression,
     content::Content,
     context::Context,
-    credential_id::CredentialId,
-    credential_key::CredentialKey,
     database_metadata::DatabaseMetadata,
     date::Date,
     deco_request::DecoRequest,
@@ -294,7 +290,6 @@ use {
 
 #[cfg(test)]
 use {
-  authenticator::Authenticator,
   jpeg_builder::JpegBuilder,
   std::assert_matches,
   tempfile::TempDir,
@@ -365,7 +360,6 @@ mod archive_error;
 mod arguments;
 mod array_decoder;
 mod array_encoder;
-mod assertion;
 mod attestation_error;
 mod attribute;
 mod audio;
@@ -380,7 +374,6 @@ mod bit_reader;
 mod bytes;
 mod bytes_error;
 mod cause;
-mod challenge;
 mod checked_url;
 mod chroma_subsampling;
 mod claims;
@@ -394,8 +387,6 @@ mod compression;
 mod content;
 mod context;
 mod count;
-mod credential_id;
-mod credential_key;
 mod database_metadata;
 mod date;
 pub mod deco;
@@ -601,8 +592,6 @@ mod xmp;
 mod xmp_error;
 pub mod yaml;
 
-#[cfg(test)]
-mod authenticator;
 #[cfg(test)]
 mod derive;
 #[cfg(test)]
