@@ -123,6 +123,8 @@ use {
     lint_selector::LintSelector,
     linter::Linter,
     logged_out::LoggedOut,
+    login::Login,
+    logout_redirect::LogoutRedirect,
     m4a_decoder::M4aDecoder,
     m4a_error::M4aError,
     magic::Magic,
@@ -474,6 +476,8 @@ mod lint_selector;
 mod linter;
 mod loader;
 mod logged_out;
+mod login;
+mod logout_redirect;
 mod m4a_decoder;
 mod m4a_error;
 mod magic;

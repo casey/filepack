@@ -10,7 +10,7 @@ impl<S: Send + Sync> FromRequestParts<S> for LoggedOut {
 
   async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, PageError> {
     ensure!(
-      parts.extensions.get::<Session>().is_none(),
+      parts.extensions.get::<Login>().is_none(),
       server_error::LoggedIn,
     );
 

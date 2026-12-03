@@ -53,12 +53,10 @@
         <div>
           <a href=https://github.com/casey/filepack>GitHub</a>
           <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
-%% if let Some(logged_in) = self.context.logged_in {
-%%   if logged_in {
-          <span aria-label='Logged in' class='button logged-in' role=img title='Logged in'></span>
-%%   } else {
+%% if self.context.username.is_some() {
+          <button aria-label='Logged in' class=logged-in popovertarget=account title='Logged in'></button>
+%% } else if self.context.users {
           <a aria-label='Log in' class='button logged-out' href=/login title='Log in'></a>
-%%   }
 %% }
         </div>
       </nav>
@@ -73,5 +71,11 @@
 %% }
       </dl>
     </div>
+%% if let Some(username) = &self.context.username {
+    <form action=/logout id=account method=post popover>
+      <span>{{ username }}</span>
+      <button>Log out</button>
+    </form>
+%% }
   </body>
 </html>
