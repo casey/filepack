@@ -245,6 +245,11 @@ impl Serve {
       .extensions
       .get::<MatchedPath>()
       .is_some_and(|path| public_routes.is_public(path))
+      || parts
+        .uri
+        .path()
+        .strip_prefix('/')
+        .is_some_and(|segment| segment.parse::<Invite>().is_ok())
     {
       return Ok(());
     }
@@ -335,6 +340,11 @@ impl Serve {
         } else {
           Ok(Redirect::temporary(&format!("/file/{hash}")))
         }
+      } else if segment.starts_with(&Tag::Invite.prefix()) {
+        let invite = segment
+          .parse::<Invite>()
+          .context(server_error::InviteParse)?;
+        Ok(Redirect::permanent(&format!("/invite/{invite}")))
       } else if segment.starts_with(&Tag::Package.prefix()) {
         let fingerprint = segment
           .parse::<Fingerprint>()

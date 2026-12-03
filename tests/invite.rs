@@ -28,10 +28,7 @@ fn invite() {
       "master",
       "foo",
     ])
-    .stdout_regex(&format!(
-      "{}/invite/invite1[0-9a-f]{{32}}\n",
-      server.address(),
-    ))
+    .stdout_regex(&format!("{}/invite1[0-9a-f]{{32}}\n", server.address()))
     .success();
 
   server.terminate().success();
