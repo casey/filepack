@@ -103,6 +103,8 @@ pub(crate) enum ServerError {
   InviteLabelConflict { label: Line },
   #[snafu(display("invite not found"))]
   InviteNotFound,
+  #[snafu(display("{source}"))]
+  InviteParse { source: HexError },
   #[snafu(display("key {key} not found"))]
   KeyNotFound { key: PublicKey },
   #[snafu(display("package {fingerprint} license text {index} not found"))]
@@ -323,6 +325,7 @@ impl ServerError {
       | Self::HistoryByFingerprint { .. }
       | Self::HostMissing
       | Self::Insecure
+      | Self::InviteParse { .. }
       | Self::NumberParse { .. }
       | Self::RevisionParse { .. }
       | Self::PackageMetadataDecode { .. }

@@ -65,7 +65,7 @@ impl Client {
   }
 
   pub(crate) fn invite_url(&self, invite: Invite) -> Url {
-    self.url(&format!("invite/{invite}"))
+    self.url(&invite.to_string())
   }
 
   pub(crate) fn missing_files(&self, hashes: BTreeSet<Hash>) -> Result<HashSet<Hash>> {

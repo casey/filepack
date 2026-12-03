@@ -2640,6 +2640,15 @@ fn invite_page_requires_https() {
 }
 
 #[test]
+fn invite_redirects_to_invite() {
+  TestServer::new()
+    .get(format!("/{}", Invite::EXAMPLE))
+    .status(StatusCode::PERMANENT_REDIRECT)
+    .assert_header(header::LOCATION, format!("/invite/{}", Invite::EXAMPLE))
+    .send();
+}
+
+#[test]
 fn invite_rejects_logged_in_user() {
   let server = TestServer::builder()
     .url("https://foo".parse().unwrap())
@@ -2893,6 +2902,22 @@ fn malformed_hash_returns_error() {
         source: HexError::Digit {
           digit: 'I',
           tag: Tag::Hash,
+        },
+      },
+    )
+    .send();
+}
+
+#[test]
+fn malformed_invite_returns_error() {
+  TestServer::new()
+    .get("/invite1INVALID")
+    .assert_error(
+      StatusCode::BAD_REQUEST,
+      ServerError::InviteParse {
+        source: HexError::Digit {
+          digit: 'I',
+          tag: Tag::Invite,
         },
       },
     )
@@ -5311,6 +5336,12 @@ fn private_allows_public_routes() {
   server
     .get("/static/page.css")
     .assert_static("page.css")
+    .send();
+
+  server
+    .get(format!("/{}", Invite::EXAMPLE))
+    .status(StatusCode::PERMANENT_REDIRECT)
+    .assert_header(header::LOCATION, format!("/invite/{}", Invite::EXAMPLE))
     .send();
 
   server
