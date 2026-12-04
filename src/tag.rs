@@ -80,10 +80,13 @@ mod tests {
       // cannot be confused with reverse hex
       assert!(tag.chars().any(|c| !matches!(c, 'k'..='z')));
 
-      // not a prefix or suffix of another tag
       for (j, other) in Tag::iter().enumerate() {
         if i != j {
-          assert!(!other.tag().starts_with(tag) && !other.tag().ends_with(tag));
+          let other = other.tag();
+          // not a prefix or suffix of another tag
+          assert!(!other.starts_with(tag) && !other.ends_with(tag));
+          // first two characters are not shared by another tag
+          assert_ne!(tag[..2], other[..2]);
         }
       }
     }
