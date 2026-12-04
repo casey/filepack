@@ -14,7 +14,7 @@ pub(crate) enum Status {
   /// Not under copyright.
   #[n(2)]
   PublicDomain,
-  /// Under copyright with no rights granted.
+  /// Under copyright with all rights reserved.
   #[n(3)]
   Reserved,
   /// Not known.

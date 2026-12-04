@@ -602,20 +602,6 @@ fn deny_rights_license_missing() {
 }
 
 #[test]
-fn deny_rights_missing() {
-  Test::new()
-    .write("filepack.yaml", "title: foo")
-    .args(["create", "--deny", "rights-missing"])
-    .stderr(
-      "
-        error: metadata missing rights [rights-missing]
-        error: 1 lint error
-      ",
-    )
-    .failure();
-}
-
-#[test]
 fn deny_rights_support_missing() {
   Test::new()
     .write("filepack.yaml", "rights: {status: public-domain}")

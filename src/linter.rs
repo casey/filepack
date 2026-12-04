@@ -214,12 +214,6 @@ impl Linter {
       self.error(LintError::TimeMissing);
     }
 
-    if self.is_active(Lint::RightsMissing)
-      && metadata.is_none_or(|metadata| metadata.rights.is_none())
-    {
-      self.error(LintError::RightsMissing);
-    }
-
     if self.is_active(Lint::RightsLicenseMissing)
       && let Some(rights) = metadata.and_then(|metadata| metadata.rights.as_ref())
       && rights.status == rights::Status::Licensed
