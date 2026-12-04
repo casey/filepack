@@ -38,7 +38,7 @@ fn servers() {
         json! {
           servers: {
             "https://foo/": {
-              number: 0,
+              number: 1,
               revision: "revision12c7922354e5c2496ffc5e87ee0b29cc8767dc35a7c0e31e9d239014df5b44583"
             }
           }

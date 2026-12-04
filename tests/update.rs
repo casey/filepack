@@ -114,7 +114,7 @@ fn published_revision_is_parent() {
         servers: BTreeMap::from([(
           "bar".into(),
           ServerState {
-            number: 0,
+            number: 1,
             revision,
           },
         )]),

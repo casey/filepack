@@ -53,7 +53,7 @@ fn force_color_log() {
       r"
         uploading 0 of 0 files
         \x1b\[2m\S+\x1b\[0m \x1b\[34mDEBUG\x1b\[0m \x1b\[2mfilepack::subcommand::upload\x1b\[0m\x1b\[2m:\x1b\[0m uploading directory `\.`
-        created package number 0
+        created package number 1
       ",
     )
     .success();

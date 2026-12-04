@@ -77,7 +77,7 @@ mod tests {
   fn media() {
     for identifier in [
       PackageIdentifier::Fingerprint(Fingerprint::EXAMPLE.parse().unwrap()),
-      PackageIdentifier::Number(0),
+      PackageIdentifier::Number(1),
     ] {
       assert_eq!(
         MediaHtml {
@@ -89,7 +89,7 @@ mod tests {
             }),
             ..default()
           },
-          number: Some(0),
+          number: Some(1),
           ..default()
         }
         .to_string(),
@@ -99,7 +99,7 @@ mod tests {
             <div>
               <dt>number</dt>
               <dd>
-                <a href='/package/0'>0</a>
+                <a href='/package/1'>1</a>
 
               </dd>
             </div>
@@ -222,7 +222,7 @@ mod tests {
   fn open_graph() {
     let html = MediaHtml {
       fingerprint: Fingerprint::EXAMPLE.parse().unwrap(),
-      identifier: PackageIdentifier::Number(0),
+      identifier: PackageIdentifier::Number(1),
       metadata: Metadata {
         artwork: Some(Image::test("foo.png")),
         ..default()
@@ -249,13 +249,13 @@ mod tests {
   fn up() {
     for identifier in [
       PackageIdentifier::Fingerprint(Fingerprint::EXAMPLE.parse().unwrap()),
-      PackageIdentifier::Number(0),
+      PackageIdentifier::Number(1),
     ] {
       assert_eq!(
         MediaHtml {
           fingerprint: Fingerprint::EXAMPLE.parse().unwrap(),
           identifier,
-          number: Some(0),
+          number: Some(1),
           ..default()
         }
         .up(),

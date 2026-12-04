@@ -69,7 +69,7 @@ mod tests {
             (
               (*server).into(),
               ServerState {
-                number: 0,
+                number: 1,
                 revision: *revision,
               },
             )

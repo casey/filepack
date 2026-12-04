@@ -27,7 +27,7 @@ mod tests {
     assert_eq!(
       HistoryHtml {
         fingerprint: Fingerprint::EXAMPLE.parse().unwrap(),
-        identifier: PackageIdentifier::Number(0),
+        identifier: PackageIdentifier::Number(1),
         metadata: None,
         revisions: vec![
           (
@@ -40,7 +40,7 @@ mod tests {
       .to_string(),
       unindent(&format!(
         "
-          <h1>Package 0 history</h1>
+          <h1>Package 1 history</h1>
           <ol reversed>
             <li>
               <a href=/package/{revision}><code>{revision}</code></a>
@@ -64,7 +64,7 @@ mod tests {
   fn open_graph() {
     let html = HistoryHtml {
       fingerprint: Fingerprint::EXAMPLE.parse().unwrap(),
-      identifier: PackageIdentifier::Number(0),
+      identifier: PackageIdentifier::Number(1),
       metadata: Some(Metadata {
         artwork: Some(Image::test("foo.png")),
         ..default()

@@ -20,7 +20,7 @@ fn delete_all() {
     .stderr(
       "
         uploading 1 of 1 file
-        created package number 0
+        created package number 1
       ",
     )
     .success();
@@ -30,7 +30,7 @@ fn delete_all() {
     .stderr(
       "
         uploading 1 of 1 file
-        created package number 1
+        created package number 2
       ",
     )
     .success();
@@ -58,9 +58,9 @@ fn delete_package_not_found() {
   let server = Test::new().serve().spawn();
 
   Test::new()
-    .args(["delete", "--server", &server.address(), "0"])
+    .args(["delete", "--server", &server.address(), "1"])
     .stderr_regex(
-      "error: response from http://.* failed with status 404 Not Found: package number 0 not \
+      "error: response from http://.* failed with status 404 Not Found: package number 1 not \
       found\n",
     )
     .failure();
@@ -80,19 +80,19 @@ fn delete_package_succeeds() {
     .stderr(
       "
         uploading 1 of 1 file
-        created package number 0
+        created package number 1
       ",
     )
     .success();
 
-  server.get("/package/0").send();
+  server.get("/package/1").send();
 
   Test::new()
-    .args(["delete", "--server", &server.address(), "0"])
+    .args(["delete", "--server", &server.address(), "1"])
     .success();
 
   server
-    .get("/package/0")
+    .get("/package/1")
     .status(StatusCode::NOT_FOUND)
     .send();
 
@@ -133,7 +133,7 @@ fn restricted_delete_succeeds_with_auth() {
     .stderr(
       "
         uploading 1 of 1 file
-        created package number 0
+        created package number 1
       ",
     )
     .success()
@@ -143,7 +143,7 @@ fn restricted_delete_succeeds_with_auth() {
       &server.address(),
       "--auth",
       "master",
-      "0",
+      "1",
     ])
     .success();
 

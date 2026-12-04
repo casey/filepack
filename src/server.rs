@@ -1548,9 +1548,9 @@ impl Server {
     if tx.list_tables()?.count() == 0 && tx.list_multimap_tables()?.count() == 0 {
       {
         let mut metadata = tx.open_table(METADATA)?;
-        metadata.insert(DatabaseMetadata::Number, &0)?;
+        metadata.insert(DatabaseMetadata::Number, &1)?;
         metadata.insert(DatabaseMetadata::Schema, &SCHEMA_VERSION)?;
-        metadata.insert(DatabaseMetadata::User, &0)?;
+        metadata.insert(DatabaseMetadata::User, &1)?;
 
         tx.open_table(DIRECTORIES)?;
         tx.open_multimap_table(HEADS)?;
@@ -1882,7 +1882,7 @@ mod tests {
         .unwrap()
         .unwrap()
         .value(),
-      User(1),
+      User(2),
     );
   }
 
@@ -1955,14 +1955,14 @@ mod tests {
           passkey_b.id,
           PasskeyRecord {
             key: passkey_b.key,
-            user: User(1),
+            user: User(2),
           },
         ),
         (
           passkey_a.id,
           PasskeyRecord {
             key: passkey_a.key,
-            user: User(0),
+            user: User(1),
           },
         ),
       ],
@@ -1979,8 +1979,8 @@ mod tests {
         })
         .collect::<Vec<(Username, User)>>(),
       [
-        ("bar".parse().unwrap(), User(0)),
-        ("qux".parse().unwrap(), User(1)),
+        ("bar".parse().unwrap(), User(1)),
+        ("qux".parse().unwrap(), User(2)),
       ],
     );
 
@@ -1996,7 +1996,7 @@ mod tests {
         .collect::<Vec<(User, UserRecord)>>(),
       [
         (
-          User(0),
+          User(1),
           UserRecord {
             handle: invite_a.hash(),
             invite: "foo".parse().unwrap(),
@@ -2004,7 +2004,7 @@ mod tests {
           },
         ),
         (
-          User(1),
+          User(2),
           UserRecord {
             handle: invite_b.hash(),
             invite: "baz".parse().unwrap(),

@@ -10,7 +10,7 @@ pub enum PackageIdentifier {
 #[cfg(test)]
 impl Default for PackageIdentifier {
   fn default() -> Self {
-    Self::Number(0)
+    Self::Number(1)
   }
 }
 

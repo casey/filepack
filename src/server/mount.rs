@@ -45,8 +45,8 @@ mod tests {
 
   #[test]
   fn display() {
-    assert_eq!("0".parse::<Mount>().unwrap().to_string(), "0");
-    assert_eq!("0:foo".parse::<Mount>().unwrap().to_string(), "0:foo");
+    assert_eq!("1".parse::<Mount>().unwrap().to_string(), "1");
+    assert_eq!("1:foo".parse::<Mount>().unwrap().to_string(), "1:foo");
   }
 
   #[test]
@@ -69,15 +69,15 @@ mod tests {
 
     let fingerprint = Fingerprint::EXAMPLE.parse().unwrap();
 
-    ok("0", PackageIdentifier::Number(0), None);
-    ok("0:foo-bar", PackageIdentifier::Number(0), Some("foo-bar"));
+    ok("1", PackageIdentifier::Number(1), None);
+    ok("1:foo-bar", PackageIdentifier::Number(1), Some("foo-bar"));
     ok(
       &format!("{}:foo", Fingerprint::EXAMPLE),
       PackageIdentifier::Fingerprint(fingerprint),
       Some("foo"),
     );
 
-    err("0:Foo", "invalid mount name `Foo`");
+    err("1:Foo", "invalid mount name `Foo`");
     err("foo:bar", "unrecognized package identifier `foo`");
   }
 }

@@ -67,7 +67,7 @@ mod tests {
   fn open_graph() {
     let html = PackageTextHtml {
       fingerprint: Fingerprint::EXAMPLE.parse().unwrap(),
-      identifier: PackageIdentifier::Number(0),
+      identifier: PackageIdentifier::Number(1),
       metadata: Metadata {
         artwork: Some(Image::test("foo.png")),
         ..default()
@@ -96,7 +96,7 @@ mod tests {
     assert_eq!(
       PackageTextHtml {
         fingerprint,
-        identifier: PackageIdentifier::Number(0),
+        identifier: PackageIdentifier::Number(1),
         metadata: Metadata {
           creator: Some("foo".parse().unwrap()),
           title: Some("bar".parse().unwrap()),
@@ -115,7 +115,7 @@ mod tests {
               <h1>License 2</h1>
               <p>
                 <span>foo</span>
-                <a href=/package/0>
+                <a href=/package/1>
                   bar
                 </a>
               </p>

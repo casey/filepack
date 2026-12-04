@@ -178,7 +178,7 @@ When a client uploads a package to the server, it uploads a
 Revisions have a `package` field containing a package fingerprint, and a
 `parents` field containing a set of parent revision hashes.
 
-Uploaded packages are assigned sequential package numbers starting from zero.
+Uploaded packages are assigned sequential package numbers starting from one.
 Deleted package numbers are not reused.
 
 A revision with a number is a head, and a revision with no parents is a root.

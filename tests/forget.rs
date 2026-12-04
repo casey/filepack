@@ -12,11 +12,11 @@ fn forget() {
       json! {
         servers: {
           "https://bar/": {
-            number: 0,
+            number: 1,
             revision: REVISION
           },
           "https://foo/": {
-            number: 1,
+            number: 2,
             revision: REVISION
           }
         }
@@ -28,7 +28,7 @@ fn forget() {
     .stdout(json_pretty! {
       servers: {
         "https://bar/": {
-          number: 0,
+          number: 1,
           revision: REVISION
         }
       }

@@ -102,7 +102,7 @@ mod tests {
 
     for identifier in [
       PackageIdentifier::Fingerprint(Fingerprint::EXAMPLE.parse().unwrap()),
-      PackageIdentifier::Number(0),
+      PackageIdentifier::Number(1),
     ] {
       assert_eq!(
         items.next_url(identifier, 0),

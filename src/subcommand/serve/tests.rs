@@ -613,9 +613,9 @@ fn api_number_invalid() {
 #[test]
 fn api_number_not_found() {
   TestServer::new()
-    .get("/api/number/0")
+    .get("/api/number/1")
     .status(StatusCode::NOT_FOUND)
-    .assert_body("package number 0 not found")
+    .assert_body("package number 1 not found")
     .send();
 }
 
@@ -628,7 +628,7 @@ fn api_number_returns_head() {
   let revision = server.write_revision(package, None);
 
   server
-    .get("/api/number/0")
+    .get("/api/number/1")
     .assert_body(api::number::Response { package, revision }.encode_to_vec())
     .send();
 }
@@ -645,13 +645,13 @@ fn api_numbers_returns_numbers() {
   PackageBuilder::new().file("foo", b"foo").upload(&server);
   PackageBuilder::new().file("bar", b"bar").upload(&server);
 
-  server.delete("/api/number/0").send();
+  server.delete("/api/number/1").send();
 
   server
     .get("/api/numbers")
     .assert_body(
       api::numbers::Response {
-        numbers: BTreeSet::from([1]).into(),
+        numbers: BTreeSet::from([2]).into(),
       }
       .encode_to_vec(),
     )
@@ -711,14 +711,14 @@ fn api_revision() {
     .get(format!("/api/revision/{revision}"))
     .assert_body(
       api::revision::get::Response {
-        numbers: BTreeSet::from([0]).into(),
+        numbers: BTreeSet::from([1]).into(),
         signatures: SortedSet::default(),
       }
       .encode_to_vec(),
     )
     .send();
 
-  server.delete("/api/number/0").send();
+  server.delete("/api/number/1").send();
 
   server
     .get(format!("/api/revision/{revision}"))
@@ -823,7 +823,7 @@ fn artwork_missing() {
   server.write_file(&deco);
 
   server.post(format!("/api/directory/{hash}")).send();
-  server.publish(fingerprint, 0);
+  server.publish(fingerprint, 1);
 
   let mut corrupt = Directory::new();
   corrupt.insert_file(Metadata::DECO_FILENAME, &metadata_deco);
@@ -898,7 +898,7 @@ fn artwork_response() {
     server.write_file(&deco);
 
     server.post(format!("/api/directory/{hash}")).send();
-    server.publish(fingerprint, 0);
+    server.publish(fingerprint, 1);
 
     server
       .get(format!("/artwork/{fingerprint}"))
@@ -1100,7 +1100,7 @@ fn corrupt_package_metadata() {
   .unwrap();
 
   server
-    .get("/package/0")
+    .get("/package/1")
     .assert_error(
       StatusCode::INTERNAL_SERVER_ERROR,
       ServerError::PackageMetadataCorrupt {
@@ -1129,7 +1129,7 @@ fn corrupt_revision() {
   .unwrap();
 
   server
-    .get("/package/0")
+    .get("/package/1")
     .assert_error(
       StatusCode::INTERNAL_SERVER_ERROR,
       ServerError::RevisionCorrupt {
@@ -1280,20 +1280,20 @@ fn delete_number_keeps_shared_head() {
     .post(format!("/api/revision/{revision}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Replace { number: 1 },
+        mode: api::revision::post::Mode::Replace { number: 2 },
       }
       .encode_to_vec(),
     )
-    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
+    .assert_body(api::revision::post::Response { number: 2 }.encode_to_vec())
     .send();
 
-  server.delete("/api/number/0").send();
+  server.delete("/api/number/1").send();
 
   server
     .get(format!("/api/revision/{revision}"))
     .assert_body(
       api::revision::get::Response {
-        numbers: BTreeSet::from([1]).into(),
+        numbers: BTreeSet::from([2]).into(),
         signatures: SortedSet::default(),
       }
       .encode_to_vec(),
@@ -1304,9 +1304,9 @@ fn delete_number_keeps_shared_head() {
 #[test]
 fn delete_package_not_found() {
   TestServer::new()
-    .delete("/api/number/0")
+    .delete("/api/number/1")
     .status(StatusCode::NOT_FOUND)
-    .assert_body("package number 0 not found")
+    .assert_body("package number 1 not found")
     .send();
 }
 
@@ -1321,7 +1321,7 @@ fn delete_package_rejects_missing_auth_header() {
     .build();
 
   server
-    .delete("/api/number/0")
+    .delete("/api/number/1")
     .status(StatusCode::UNAUTHORIZED)
     .assert_body("missing authorization header")
     .send();
@@ -1333,13 +1333,13 @@ fn delete_package_removes_number() {
 
   PackageBuilder::new().file("foo", b"foo").upload(&server);
 
-  server.delete("/api/number/0").send();
+  server.delete("/api/number/1").send();
 
   server
-    .get("/package/0")
+    .get("/package/1")
     .assert_error(
       StatusCode::NOT_FOUND,
-      ServerError::PackageNumberNotFound { number: 0 },
+      ServerError::PackageNumberNotFound { number: 1 },
     )
     .send();
 }
@@ -1350,7 +1350,7 @@ fn delete_package_removes_package() {
 
   let fingerprint = PackageBuilder::new().file("foo", b"foo").upload(&server);
 
-  server.delete("/api/number/0").send();
+  server.delete("/api/number/1").send();
 
   server
     .get("/api/numbers")
@@ -1454,7 +1454,7 @@ fn fallback() {
 #[test]
 fn fallback_shadows_named_mount() {
   TestServer::builder()
-    .mount(PackageIdentifier::Number(0), Some(Fingerprint::EXAMPLE))
+    .mount(PackageIdentifier::Number(1), Some(Fingerprint::EXAMPLE))
     .build()
     .get(format!("/{}", Fingerprint::EXAMPLE))
     .status(StatusCode::PERMANENT_REDIRECT)
@@ -1666,7 +1666,7 @@ fn gc_removes_signatures_of_removed_revisions() {
     .post(format!("/api/signature/{signature_hash}"))
     .send();
 
-  server.delete("/api/number/0").send();
+  server.delete("/api/number/1").send();
 
   server
     .post("/api/gc")
@@ -1725,7 +1725,7 @@ fn gc_removes_unreachable_and_retains_reachable_data() {
 
   let revision_hash = revision.hash();
 
-  server.delete("/api/number/1").send();
+  server.delete("/api/number/2").send();
 
   server
     .post("/api/gc")
@@ -1801,14 +1801,14 @@ fn gc_retains_merge_parents() {
     .post(format!("/api/revision/{merge}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Update { number: 0 },
+        mode: api::revision::post::Mode::Update { number: 1 },
       }
       .encode_to_vec(),
     )
-    .assert_body(api::revision::post::Response { number: 0 }.encode_to_vec())
+    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
     .send();
 
-  server.delete("/api/number/1").send();
+  server.delete("/api/number/2").send();
 
   server
     .post("/api/gc")
@@ -1828,7 +1828,7 @@ fn gc_retains_package_mounted_by_fingerprint() {
 
   package.upload(&server);
 
-  server.delete("/api/number/0").send();
+  server.delete("/api/number/1").send();
 
   let revision = fingerprint.revision();
 
@@ -1858,7 +1858,7 @@ fn gc_retains_package_mounted_by_revision() {
 
   package.upload(&server);
 
-  server.delete("/api/number/0").send();
+  server.delete("/api/number/1").send();
 
   server
     .post("/api/gc")
@@ -1908,11 +1908,11 @@ fn gc_shares_ancestors() {
     .post(format!("/api/revision/{head}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Update { number: 0 },
+        mode: api::revision::post::Mode::Update { number: 1 },
       }
       .encode_to_vec(),
     )
-    .assert_body(api::revision::post::Response { number: 0 }.encode_to_vec())
+    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
     .send();
 
   server
@@ -1923,7 +1923,7 @@ fn gc_shares_ancestors() {
       }
       .encode_to_vec(),
     )
-    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
+    .assert_body(api::revision::post::Response { number: 2 }.encode_to_vec())
     .send();
 
   server
@@ -1931,7 +1931,7 @@ fn gc_shares_ancestors() {
     .assert_body(api::gc::Response::default().encode_to_vec())
     .send();
 
-  server.delete("/api/number/0").send();
+  server.delete("/api/number/1").send();
 
   server
     .post("/api/gc")
@@ -2001,11 +2001,11 @@ fn get_key() {
     .post(format!("/api/revision/{head}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Update { number: 0 },
+        mode: api::revision::post::Mode::Update { number: 1 },
       }
       .encode_to_vec(),
     )
-    .assert_body(api::revision::post::Response { number: 0 }.encode_to_vec())
+    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
     .send();
 
   let signature = server.sign(root);
@@ -2039,7 +2039,7 @@ fn get_key() {
     .get(format!("/key/{key}"))
     .assert_page(KeyHtml {
       key,
-      numbers: BTreeSet::from([0]),
+      numbers: BTreeSet::from([1]),
       revisions: BTreeSet::from([head]),
     })
     .send();
@@ -2062,11 +2062,11 @@ fn get_package_by_number() {
   let fingerprint = PackageBuilder::new().upload(&server);
 
   server
-    .get("/package/0")
+    .get("/package/1")
     .assert_page(PackageHtml {
       fingerprint,
-      identifier: PackageIdentifier::Number(0),
-      number: Some(0),
+      identifier: PackageIdentifier::Number(1),
+      number: Some(1),
       revision: Some(server.write_revision(fingerprint, None)),
       revisions: Some(1),
       ..default()
@@ -2105,11 +2105,11 @@ fn get_package_by_revision() {
     .post(format!("/api/revision/{head}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Update { number: 0 },
+        mode: api::revision::post::Mode::Update { number: 1 },
       }
       .encode_to_vec(),
     )
-    .assert_body(api::revision::post::Response { number: 0 }.encode_to_vec())
+    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
     .send();
 
   server
@@ -2131,12 +2131,12 @@ fn get_package_by_revision() {
     .send();
 
   server
-    .get("/package/0")
+    .get("/package/1")
     .assert_page(PackageHtml {
       directory: bar_directory,
       fingerprint: bar,
-      identifier: PackageIdentifier::Number(0),
-      number: Some(0),
+      identifier: PackageIdentifier::Number(1),
+      number: Some(1),
       parents: vec![root],
       revision: Some(head),
       revisions: Some(2),
@@ -2181,11 +2181,11 @@ fn get_package_history() {
     .post(format!("/api/revision/{head}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Update { number: 0 },
+        mode: api::revision::post::Mode::Update { number: 1 },
       }
       .encode_to_vec(),
     )
-    .assert_body(api::revision::post::Response { number: 0 }.encode_to_vec())
+    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
     .send();
 
   let signature = server.sign(head);
@@ -2193,10 +2193,10 @@ fn get_package_history() {
   server.post(format!("/api/signature/{signature}")).send();
 
   server
-    .get("/package/0/history")
+    .get("/package/1/history")
     .assert_page(HistoryHtml {
       fingerprint: bar,
-      identifier: PackageIdentifier::Number(0),
+      identifier: PackageIdentifier::Number(1),
       metadata: None,
       revisions: vec![
         (head, BTreeSet::from([PrivateKey::zero().public_key()])),
@@ -2238,7 +2238,7 @@ fn get_package_navigation() {
   let baz_directory = baz.directory();
   let baz = baz.upload(&server);
 
-  server.delete("/api/number/1").send();
+  server.delete("/api/number/2").send();
 
   let totals = Totals {
     directories: 0,
@@ -2248,13 +2248,13 @@ fn get_package_navigation() {
   };
 
   server
-    .get("/package/0")
+    .get("/package/1")
     .assert_page(PackageHtml {
       directory: foo_directory,
       fingerprint: foo,
-      identifier: PackageIdentifier::Number(0),
-      next: Some(2),
-      number: Some(0),
+      identifier: PackageIdentifier::Number(1),
+      next: Some(3),
+      number: Some(1),
       revision: Some(server.write_revision(foo, None)),
       revisions: Some(1),
       totals,
@@ -2302,11 +2302,11 @@ fn get_package_signatures() {
   server.post(format!("/api/signature/{signature}")).send();
 
   server
-    .get("/package/0")
+    .get("/package/1")
     .assert_page(PackageHtml {
       fingerprint,
-      identifier: PackageIdentifier::Number(0),
-      number: Some(0),
+      identifier: PackageIdentifier::Number(1),
+      number: Some(1),
       revision: Some(revision),
       revisions: Some(1),
       signers: BTreeSet::from([PrivateKey::zero().public_key()]),
@@ -2385,7 +2385,7 @@ fn get_package_with_metadata() {
   server.write_file(&deco);
 
   server.post(format!("/api/directory/{hash}")).send();
-  server.publish(fingerprint, 0);
+  server.publish(fingerprint, 1);
 
   server
     .get(format!("/package/{fingerprint}"))
@@ -2415,7 +2415,7 @@ fn get_package_without_metadata() {
   server.write_file(&deco);
 
   server.post(format!("/api/directory/{hash}")).send();
-  server.publish(fingerprint, 0);
+  server.publish(fingerprint, 1);
 
   server
     .get(format!("/package/{fingerprint}"))
@@ -2478,7 +2478,7 @@ fn home() {
       packages: vec![PackageSummary {
         fingerprint,
         metadata: Some(metadata),
-        number: 0,
+        number: 1,
         totals,
       }],
     })
@@ -3048,7 +3048,7 @@ fn media_audio_item_package_without_metadata() {
   server.write_file(&deco);
 
   server.post(format!("/api/directory/{hash}")).send();
-  server.publish(fingerprint, 0);
+  server.publish(fingerprint, 1);
 
   server
     .get(format!("/media/audio/{fingerprint}/item/1"))
@@ -3687,11 +3687,11 @@ fn missing_returns_missing_hashes() {
 #[test]
 fn mount_before_upload() {
   TestServer::builder()
-    .mount(PackageIdentifier::Number(0), None)
+    .mount(PackageIdentifier::Number(1), None)
     .build()
-    .get("/mount/0/")
+    .get("/mount/1/")
     .status(StatusCode::NOT_FOUND)
-    .assert_body("package number 0 not found")
+    .assert_body("package number 1 not found")
     .send();
 }
 
@@ -3716,7 +3716,7 @@ fn mount_file() {
       PackageIdentifier::Fingerprint(fingerprint),
       "public, max-age=31536000, immutable",
     ),
-    (PackageIdentifier::Number(0), "no-cache"),
+    (PackageIdentifier::Number(1), "no-cache"),
     (
       PackageIdentifier::RevisionHash(revision),
       "public, max-age=31536000, immutable",
@@ -3749,7 +3749,7 @@ fn mount_file_adds_charset_to_text_types() {
   };
 
   let server = TestServer::builder()
-    .mount(PackageIdentifier::Number(0), None)
+    .mount(PackageIdentifier::Number(1), None)
     .unstable()
     .build();
 
@@ -3767,7 +3767,7 @@ fn mount_file_adds_charset_to_text_types() {
     ("foo.xml", "text/xml"),
   ] {
     server
-      .get(format!("/mount/0/{path}"))
+      .get(format!("/mount/1/{path}"))
       .assert_header(header::CONTENT_TYPE, content_type)
       .assert_body("foo")
       .send();
@@ -3881,7 +3881,7 @@ fn mount_number_follows_head() {
   };
 
   let server = TestServer::builder()
-    .mount(PackageIdentifier::Number(0), None)
+    .mount(PackageIdentifier::Number(1), None)
     .unstable()
     .build();
 
@@ -3890,7 +3890,7 @@ fn mount_number_follows_head() {
     .file("static/index.html", b"foo")
     .upload(&server);
 
-  server.get("/mount/0/").assert_body("foo").send();
+  server.get("/mount/1/").assert_body("foo").send();
 
   let bar = PackageBuilder::new()
     .metadata(&metadata)
@@ -3903,14 +3903,14 @@ fn mount_number_follows_head() {
     .post(format!("/api/revision/{revision}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Replace { number: 0 },
+        mode: api::revision::post::Mode::Replace { number: 1 },
       }
       .encode_to_vec(),
     )
-    .assert_body(api::revision::post::Response { number: 0 }.encode_to_vec())
+    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
     .send();
 
-  server.get("/mount/0/").assert_body("bar").send();
+  server.get("/mount/1/").assert_body("bar").send();
 
   server
     .get(format!("/mount/{foo}/"))
@@ -3934,7 +3934,7 @@ fn mount_redirect() {
 #[test]
 fn mount_requires_media_type() {
   let server = TestServer::builder()
-    .mount(PackageIdentifier::Number(0), None)
+    .mount(PackageIdentifier::Number(1), None)
     .unstable()
     .build();
 
@@ -3943,7 +3943,7 @@ fn mount_requires_media_type() {
     .upload(&server);
 
   server
-    .get("/mount/0/")
+    .get("/mount/1/")
     .status(StatusCode::INTERNAL_SERVER_ERROR)
     .assert_body(format!(
       "mounted package {fingerprint} has no media type, only web packages may be mounted"
@@ -3971,14 +3971,14 @@ fn mount_requires_web_package() {
   let static_deco_len = static_directory.deco().0.len().into_u64();
 
   let server = TestServer::builder()
-    .mount(PackageIdentifier::Number(0), None)
+    .mount(PackageIdentifier::Number(1), None)
     .unstable()
     .build();
 
   let fingerprint = package.upload(&server);
 
   server
-    .get("/mount/0/")
+    .get("/mount/1/")
     .status(StatusCode::INTERNAL_SERVER_ERROR)
     .assert_body(format!(
       "mounted package {fingerprint} has unexpected media type audio, only web packages may be \
@@ -4080,7 +4080,7 @@ fn named_mount() {
     )
     .send();
 
-  server.get("/mount/0/").assert_body("foo").send();
+  server.get("/mount/1/").assert_body("foo").send();
 
   server
     .get("/other/")
@@ -4091,8 +4091,8 @@ fn named_mount() {
 #[test]
 fn named_mount_with_tag_prefix_redirects() {
   let server = TestServer::builder()
-    .mount(PackageIdentifier::Number(0), Some("package-foo"))
-    .mount(PackageIdentifier::Number(0), Some("revision-foo"))
+    .mount(PackageIdentifier::Number(1), Some("package-foo"))
+    .mount(PackageIdentifier::Number(1), Some("revision-foo"))
     .build();
 
   for name in ["package-foo", "revision-foo"] {
@@ -4107,9 +4107,9 @@ fn named_mount_with_tag_prefix_redirects() {
 #[test]
 fn number_redirects_to_package() {
   TestServer::new()
-    .get("/0")
+    .get("/1")
     .status(StatusCode::PERMANENT_REDIRECT)
-    .assert_header(header::LOCATION, "/package/0")
+    .assert_header(header::LOCATION, "/package/1")
     .send();
 }
 
@@ -4214,10 +4214,10 @@ fn package_item_by_number() {
     .upload(&server);
 
   server
-    .get("/package/0/item/1")
+    .get("/package/1/item/1")
     .assert_page(ItemHtml {
       fingerprint,
-      identifier: PackageIdentifier::Number(0),
+      identifier: PackageIdentifier::Number(1),
       metadata,
       ..default()
     })
@@ -4528,7 +4528,7 @@ fn package_item_without_metadata() {
   server.write_file(&deco);
 
   server.post(format!("/api/directory/{hash}")).send();
-  server.publish(fingerprint, 0);
+  server.publish(fingerprint, 1);
 
   server
     .get(format!("/package/{fingerprint}/item/1"))
@@ -4621,12 +4621,12 @@ fn package_media_by_number() {
     .upload(&server);
 
   server
-    .get("/package/0/media")
+    .get("/package/1/media")
     .assert_page(MediaHtml {
       fingerprint,
-      identifier: PackageIdentifier::Number(0),
+      identifier: PackageIdentifier::Number(1),
       metadata,
-      number: Some(0),
+      number: Some(1),
       revision: Some(server.write_revision(fingerprint, None)),
     })
     .send();
@@ -4677,7 +4677,7 @@ fn package_page_og_image() {
   server.write_file(&deco);
 
   server.post(format!("/api/directory/{hash}")).send();
-  server.publish(fingerprint, 0);
+  server.publish(fingerprint, 1);
 
   server
     .get(format!("/package/{fingerprint}"))
@@ -4944,10 +4944,10 @@ fn package_readme() {
     .upload(&server);
 
   server
-    .get("/package/0/readme")
+    .get("/package/1/readme")
     .assert_page(PackageTextHtml {
       fingerprint,
-      identifier: PackageIdentifier::Number(0),
+      identifier: PackageIdentifier::Number(1),
       metadata,
       text: "bar".into(),
       ty: PackageText::Readme,
@@ -4988,7 +4988,7 @@ fn packages_include_creators_and_titles() {
       packages: vec![PackageSummary {
         fingerprint,
         metadata: Some(metadata),
-        number: 0,
+        number: 1,
         totals,
       }],
       ..default()
@@ -5002,17 +5002,17 @@ fn packages_non_empty() {
 
   let mut packages = Vec::new();
 
-  for (i, content) in [b"foo".as_slice(), b"bar", b"baz"].into_iter().enumerate() {
+  for (number, content) in (1..).zip([b"foo".as_slice(), b"bar", b"baz"]) {
     server.write_file(content);
     let (deco, hash) = Directory::new().insert_file("file", content).deco();
     let fingerprint = Fingerprint(hash);
     server.write_file(&deco);
     server.post(format!("/api/directory/{hash}")).send();
-    server.publish(fingerprint, i.into_u64());
+    server.publish(fingerprint, number);
     packages.push(PackageSummary {
       fingerprint,
       metadata: None,
-      number: i.into_u64(),
+      number,
       totals: Totals {
         directories: 0,
         directory_size: 0,
@@ -5086,7 +5086,7 @@ fn packages_sorted() {
     packages.push(PackageSummary {
       fingerprint: builder.upload(&server),
       metadata: Some(metadata),
-      number: packages.len().into_u64(),
+      number: packages.len().into_u64() + 1,
       totals,
     });
   }
@@ -5873,7 +5873,7 @@ fn server_errors_are_logged() {
   );
 
   let server = TestServer::builder()
-    .mount(PackageIdentifier::Number(0), None)
+    .mount(PackageIdentifier::Number(1), None)
     .unstable()
     .build();
 
@@ -5882,7 +5882,7 @@ fn server_errors_are_logged() {
     .upload(&server);
 
   server
-    .get("/mount/0/")
+    .get("/mount/1/")
     .ignore_body()
     .status(StatusCode::INTERNAL_SERVER_ERROR)
     .send();
@@ -5890,7 +5890,7 @@ fn server_errors_are_logged() {
   assert_eq!(
     log.take(),
     format!(
-      "GET /mount/0/: 500 Internal Server Error: mounted package {fingerprint} has no media type, \
+      "GET /mount/1/: 500 Internal Server Error: mounted package {fingerprint} has no media type, \
        only web packages may be mounted\n",
     ),
   );
@@ -6424,23 +6424,23 @@ fn verify_package_assigns_numbers() {
 
   let foo = PackageBuilder::new().file("foo", b"foo").upload(&server);
 
-  server.publish(foo, 0);
+  server.publish(foo, 1);
 
   let bar = PackageBuilder::new().file("bar", b"bar").upload(&server);
 
-  server.publish(bar, 1);
+  server.publish(bar, 2);
 
-  let revision = server.publish(foo, 0);
+  let revision = server.publish(foo, 1);
 
   server
     .post(format!("/api/revision/{revision}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Replace { number: 0 },
+        mode: api::revision::post::Mode::Replace { number: 1 },
       }
       .encode_to_vec(),
     )
-    .assert_body(api::revision::post::Response { number: 0 }.encode_to_vec())
+    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
     .send();
 }
 
@@ -6464,20 +6464,20 @@ fn verify_package_replace() {
     .post(format!("/api/revision/{revision}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Replace { number: 0 },
+        mode: api::revision::post::Mode::Replace { number: 1 },
       }
       .encode_to_vec(),
     )
-    .assert_body(api::revision::post::Response { number: 0 }.encode_to_vec())
+    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
     .send();
 
   server
-    .get("/package/0")
+    .get("/package/1")
     .assert_page(PackageHtml {
       directory,
       fingerprint: bar,
-      identifier: PackageIdentifier::Number(0),
-      number: Some(0),
+      identifier: PackageIdentifier::Number(1),
+      number: Some(1),
       revision: Some(revision),
       revisions: Some(1),
       totals: Totals {
@@ -6575,14 +6575,14 @@ fn verify_package_replace_shares_head() {
     .post(format!("/api/revision/{revision}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Replace { number: 1 },
+        mode: api::revision::post::Mode::Replace { number: 2 },
       }
       .encode_to_vec(),
     )
-    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
+    .assert_body(api::revision::post::Response { number: 2 }.encode_to_vec())
     .send();
 
-  for number in 0..=1 {
+  for number in 1..=2 {
     server
       .get(format!("/api/number/{number}"))
       .assert_body(
@@ -6603,7 +6603,7 @@ fn verify_package_replace_shares_head() {
       }
       .encode_to_vec(),
     )
-    .assert_body(api::revision::post::Response { number: 0 }.encode_to_vec())
+    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
     .send();
 }
 
@@ -6624,11 +6624,11 @@ fn verify_package_replace_with_history() {
     .post(format!("/api/revision/{head}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Update { number: 0 },
+        mode: api::revision::post::Mode::Update { number: 1 },
       }
       .encode_to_vec(),
     )
-    .assert_body(api::revision::post::Response { number: 0 }.encode_to_vec())
+    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
     .send();
 
   PackageBuilder::new().file("baz", b"baz").upload(&server);
@@ -6637,15 +6637,15 @@ fn verify_package_replace_with_history() {
     .post(format!("/api/revision/{head}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Replace { number: 1 },
+        mode: api::revision::post::Mode::Replace { number: 2 },
       }
       .encode_to_vec(),
     )
-    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
+    .assert_body(api::revision::post::Response { number: 2 }.encode_to_vec())
     .send();
 
   server
-    .get("/api/number/1")
+    .get("/api/number/2")
     .assert_body(
       api::number::Response {
         package: bar,
@@ -6664,9 +6664,9 @@ fn verify_package_reuses_revision() {
 
   let revision = fingerprint.revision().hash();
 
-  server.delete("/api/number/0").send();
+  server.delete("/api/number/1").send();
 
-  server.publish(fingerprint, 1);
+  server.publish(fingerprint, 2);
 
   server.assert_file(revision.into());
 
@@ -6828,16 +6828,16 @@ fn verify_revision_update() {
       .post(format!("/api/revision/{revision}"))
       .body(
         api::revision::post::Request {
-          mode: api::revision::post::Mode::Update { number: 0 },
+          mode: api::revision::post::Mode::Update { number: 1 },
         }
         .encode_to_vec(),
       )
-      .assert_body(api::revision::post::Response { number: 0 }.encode_to_vec())
+      .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
       .send();
   }
 
   server
-    .get("/api/number/0")
+    .get("/api/number/1")
     .assert_body(
       api::number::Response {
         package: bar,
@@ -6886,13 +6886,13 @@ fn verify_revision_update_conflict() {
     .post(format!("/api/revision/{revision}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Update { number: 0 },
+        mode: api::revision::post::Mode::Update { number: 1 },
       }
       .encode_to_vec(),
     )
     .status(StatusCode::CONFLICT)
     .assert_body(format!(
-      "package number 0 is at revision {head} but revision's parent is {parent}"
+      "package number 1 is at revision {head} but revision's parent is {parent}"
     ))
     .send();
 }
@@ -6917,18 +6917,18 @@ fn verify_revision_update_merge() {
     .post(format!("/api/revision/{merge}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Update { number: 0 },
+        mode: api::revision::post::Mode::Update { number: 1 },
       }
       .encode_to_vec(),
     )
-    .assert_body(api::revision::post::Response { number: 0 }.encode_to_vec())
+    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
     .send();
 
   server
-    .get("/package/0/history")
+    .get("/package/1/history")
     .assert_page(HistoryHtml {
       fingerprint: baz,
-      identifier: PackageIdentifier::Number(0),
+      identifier: PackageIdentifier::Number(1),
       metadata: None,
       revisions: vec![(merge, BTreeSet::new()), (a, BTreeSet::new())],
     })
@@ -6955,13 +6955,13 @@ fn verify_revision_update_merge_conflict() {
     .post(format!("/api/revision/{merge}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Update { number: 0 },
+        mode: api::revision::post::Mode::Update { number: 1 },
       }
       .encode_to_vec(),
     )
     .status(StatusCode::CONFLICT)
     .assert_body(format!(
-      "package number 0 is at revision {a} but revision's parent is {b}"
+      "package number 1 is at revision {a} but revision's parent is {b}"
     ))
     .send();
 }
@@ -7004,13 +7004,13 @@ fn verify_revision_update_parent_missing() {
     .post(format!("/api/revision/{revision}"))
     .body(
       api::revision::post::Request {
-        mode: api::revision::post::Mode::Update { number: 0 },
+        mode: api::revision::post::Mode::Update { number: 1 },
       }
       .encode_to_vec(),
     )
     .status(StatusCode::BAD_REQUEST)
     .assert_body(format!(
-      "revision {revision} has no parent but package number 0 is at revision {head}"
+      "revision {revision} has no parent but package number 1 is at revision {head}"
     ))
     .send();
 }
@@ -7099,7 +7099,7 @@ fn verify_signature_keeps_first_signature_for_key() {
     .get(format!("/api/revision/{revision}"))
     .assert_body(
       api::revision::get::Response {
-        numbers: BTreeSet::from([0]).into(),
+        numbers: BTreeSet::from([1]).into(),
         signatures: BTreeSet::from([first]).into(),
       }
       .encode_to_vec(),
@@ -7170,7 +7170,7 @@ fn verify_signature_succeeds() {
     .revision()
     .hash();
 
-  for (number, revision) in [foo, bar].into_iter().enumerate() {
+  for (number, revision) in (1..).zip([foo, bar]) {
     let signature = server.sign(revision);
 
     for _ in 0..2 {
@@ -7181,7 +7181,7 @@ fn verify_signature_succeeds() {
       .get(format!("/api/revision/{revision}"))
       .assert_body(
         api::revision::get::Response {
-          numbers: BTreeSet::from([number.into_u64()]).into(),
+          numbers: BTreeSet::from([number]).into(),
           signatures: BTreeSet::from([signature]).into(),
         }
         .encode_to_vec(),

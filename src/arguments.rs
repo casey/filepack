@@ -100,7 +100,7 @@ mod tests {
         .map(|word| match word {
           "<DIRECTORY>" | "<KEY>" | "<LABEL>" | "<SERVER>" => "foo",
           "<FINGERPRINT>" | "<PACKAGE>" => Fingerprint::EXAMPLE,
-          "<PACKAGE_NUMBER>" => "0",
+          "<PACKAGE_NUMBER>" => "1",
           "<PUBLIC_KEY>" => PublicKey::EXAMPLE,
           "<REVISION>" => RevisionHash::EXAMPLE,
           _ => {
