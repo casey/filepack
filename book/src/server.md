@@ -24,10 +24,13 @@ By default, the Filepack server listens on `127.0.0.1:80` and does not allow
 writes, but does allow reads. Anyone who can reach the server can browse and
 download packages.
 
-Writes, including uploading and deleting packages, can be allowed with
-`--unrestricted-writes` or `--admin-key`.
+### Admin Access
 
-The `--unrestricted-writes` flag allows write access without authorization.
+Writes using the API, including uploading and deleting packages, can be allowed
+with `--unrestricted-writes` or `--admin-key`.
+
+The `--unrestricted-writes` flag allows write access without authorization,
+which includes uploading packages and issuing invites.
 
 The `--admin-key` option, along with `--domain`, can be used to authorize write
 access by public key. The holder of the admin private key may authorize requests
@@ -41,6 +44,29 @@ request; and a path, which must match the path and query string of the request.
 Although bearer tokens are scoped to domain, method, and path, they can be
 replayed while valid. As such, `filepack` commands with `--auth` will refuse to
 run unless the connection to the server is over loopback or HTTPS.
+
+### User Accounts
+
+Starting the server with `--private` makes authorization required for all
+requests, except those needed to create an account and log in.
+
+The server must serve HTTPS or have the domain `localhost` to issue invites and
+enable user accounts, to protect invites and sessions from being transmitted
+over the internet without encryption.
+
+To browse the web frontend, an account is required. Invite links, which expire
+after seven days, can be created with:
+
+```sh
+filepack invite --auth <KEY> --server <SERVER> <LABEL>
+```
+
+Where `<LABEL>` is a unique string that identifies the invite.
+
+Users may use an invite link to select a username and create an account.
+Currently, passkeys are the only supported authentication method. Changing the
+server's domain will cause passkey logins to fail, leaving users unable to
+access the server.
 
 Cross-Origin Requests
 ---------------------
@@ -108,8 +134,7 @@ Uploaded files are stored in `files/{hash}`, where hash is the
 Uploads are written to temporary files in `incoming/` and atomically moved to
 `files/{hash}` upon completion.
 
-There is no disk quota, so a writable server can be filled by anyone with
-access.
+There is no disk quota. Anyone with write access can fill a server.
 
 API
 ---
@@ -342,11 +367,13 @@ mounted package, and `/mount/{package}/{path}` returns the package file at
 
 Mounted files are served unsandboxed from the server origin with unrestricted
 content types, including `text/html` and `text/javascript`, guessed from file
-extensions. Furthermore, packages mounted by number serve the latest version of
-the package. On a world-writable server, anyone may update the package, causing
-arbitrary HTML and JavaScript to be served from the server origin. Make sure you
-understand the consequences of this and only mount packages you trust, and only
-mount packages by number on servers with restricted write access.
+extensions. On servers with user accounts, mounted packages run with the
+logged-in user's session. Furthermore, packages mounted by number serve the
+latest version of the package. On a world-writable server, anyone may update the
+package, causing arbitrary HTML and JavaScript to be served from the server
+origin. Make sure you understand the consequences of this and only mount
+packages you trust, and only mount packages by number on servers with restricted
+write access.
 
 Mounts may optionally be given a name with `--mount PACKAGE:NAME`, in which case
 they are also served under `/{NAME}/`. Built-in routes take precedence over
