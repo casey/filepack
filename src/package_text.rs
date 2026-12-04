@@ -94,16 +94,16 @@ mod tests {
 
   #[test]
   fn path() {
-    let identifier = PackageIdentifier::Number(0);
+    let identifier = PackageIdentifier::Number(1);
 
     assert_eq!(
       PackageText::Colophon.path(identifier),
-      "/package/0/colophon"
+      "/package/1/colophon"
     );
     assert_eq!(
       PackageText::License(1).path(identifier),
-      "/package/0/license/2"
+      "/package/1/license/2"
     );
-    assert_eq!(PackageText::Readme.path(identifier), "/package/0/readme");
+    assert_eq!(PackageText::Readme.path(identifier), "/package/1/readme");
   }
 }

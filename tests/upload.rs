@@ -35,7 +35,7 @@ fn private_upload_succeeds_with_auth() {
     .stderr(
       "
         uploading 1 of 1 file
-        created package number 0
+        created package number 1
       ",
     )
     .success();
@@ -124,12 +124,12 @@ fn reupload_package_succeeds() {
     .stderr(
       "
         uploading 4 of 4 files
-        created package number 0
+        created package number 1
       ",
     )
     .success()
     .args(["upload", "--server", &server.address(), "manifest.filepack"])
-    .stderr("package number 0 is up to date\n")
+    .stderr("package number 1 is up to date\n")
     .success();
 
   server.terminate().success();
@@ -247,7 +247,7 @@ fn upload_ignores_unrecognized_signatures() {
     .stderr(
       "
         uploading 0 of 0 files
-        created package number 0
+        created package number 1
         ignored 1 unrecognized signature
         uploaded 1 signature
       ",
@@ -284,7 +284,7 @@ fn upload_no_revision() {
   server.get(format!("/package/{fingerprint}")).send();
 
   server
-    .get("/package/0")
+    .get("/package/1")
     .status(StatusCode::NOT_FOUND)
     .send();
 
@@ -303,7 +303,7 @@ fn upload_package_accepts_directory() {
     .stderr(
       "
         uploading 1 of 1 file
-        created package number 0
+        created package number 1
       ",
     )
     .success();
@@ -323,7 +323,7 @@ fn upload_package_defaults_to_current_directory() {
     .stderr(
       "
         uploading 1 of 1 file
-        created package number 0
+        created package number 1
       ",
     )
     .success();
@@ -516,7 +516,7 @@ fn upload_package_serves_package_html() {
     .stderr(
       "
         uploading 2 of 2 files
-        created package number 0
+        created package number 1
       ",
     )
     .success();
@@ -578,7 +578,7 @@ fn upload_package_skips_directories_already_on_server() {
         \S+ DEBUG filepack::subcommand::upload: uploading directory `\.`
         \S+ DEBUG filepack::subcommand::upload: uploading directory `\./foo`
         \S+ DEBUG filepack::subcommand::upload: uploading file `\./foo/bar`
-        created package number 0
+        created package number 1
       ",
     )
     .success()
@@ -592,7 +592,7 @@ fn upload_package_skips_directories_already_on_server() {
         uploading 1 of 2 files
         \S+ DEBUG filepack::subcommand::upload: uploading directory `\.`
         \S+ DEBUG filepack::subcommand::upload: uploading file `\./qux`
-        updated package number 0
+        updated package number 1
       ",
     )
     .success();
@@ -622,7 +622,7 @@ fn upload_package_skips_files_already_on_server() {
         uploading 1 of 2 files
         \S+ DEBUG filepack::subcommand::upload: uploading directory `\.`
         \S+ DEBUG filepack::subcommand::upload: uploading file `\./bar`
-        created package number 0
+        created package number 1
       ",
     )
     .success();
@@ -669,7 +669,7 @@ fn upload_package_uploads_files() {
     .stderr(
       "
         uploading 4 of 4 files
-        created package number 0
+        created package number 1
       ",
     )
     .success();
@@ -710,7 +710,7 @@ fn upload_records_state() {
     .stderr(
       "
         uploading 1 of 1 file
-        created package number 1
+        created package number 2
       ",
     )
     .success()
@@ -724,7 +724,7 @@ fn upload_records_state() {
       servers: BTreeMap::from([(
         format!("{}/", server.address()),
         ServerState {
-          number: 1,
+          number: 2,
           revision,
         },
       )]),
@@ -752,7 +752,7 @@ fn upload_recovers_number_from_parent() {
     .stderr(
       "
         uploading 1 of 1 file
-        updated package number 0
+        updated package number 1
       ",
     )
     .success();
@@ -786,13 +786,13 @@ fn upload_rejects_ambiguous_number() {
       &server.address(),
       "--replace",
       "--number",
-      "1",
+      "2",
     ])
     .success()
     .remove_file(".filepack/state.json")
     .args(["upload", "--server", &server.address()])
     .stderr(
-      "error: server already has this revision as package numbers `0`, `1`, use `--number N` to \
+      "error: server already has this revision as package numbers `1`, `2`, use `--number N` to \
        select one\n",
     )
     .failure();
@@ -829,7 +829,7 @@ fn upload_rejects_ambiguous_parent() {
       &server.address(),
       "--replace",
       "--number",
-      "1",
+      "2",
     ])
     .success()
     .write("foo", "qux")
@@ -838,7 +838,7 @@ fn upload_rejects_ambiguous_parent() {
     .remove_file(".filepack/state.json")
     .args(["upload", "--server", &server.address()])
     .stderr(&format!(
-      "error: parent revision {parent} is the head of packages `0`, `1` on `{}/`, use `--number N` \
+      "error: parent revision {parent} is the head of packages `1`, `2` on `{}/`, use `--number N` \
        to select one\n",
       server.address(),
     ))
@@ -882,7 +882,7 @@ fn upload_rejects_parent_that_is_not_head() {
   test
     .args(["--quiet", "upload", "--server", &server.address()])
     .success()
-    .args(["delete", "--server", &server.address(), "0"])
+    .args(["delete", "--server", &server.address(), "1"])
     .success()
     .write("foo", "baz")
     .arg("update")
@@ -910,7 +910,7 @@ fn upload_rejects_stale_state() {
     .stderr(
       "
         uploading 1 of 1 file
-        created package number 0
+        created package number 1
       ",
     )
     .success();
@@ -924,7 +924,7 @@ fn upload_rejects_stale_state() {
     .arg("create")
     .success()
     .args(["upload", "--server", &server.address(), "manifest.filepack"])
-    .stderr("server already has this revision as package number 0\n")
+    .stderr("server already has this revision as package number 1\n")
     .success()
     .write("foo", "baz")
     .arg("update")
@@ -933,7 +933,7 @@ fn upload_rejects_stale_state() {
     .stderr(
       "
         uploading 1 of 1 file
-        updated package number 0
+        updated package number 1
       ",
     )
     .success();
@@ -954,7 +954,7 @@ fn upload_rejects_stale_state() {
 
   a.args(["upload", "--server", &server.address(), "manifest.filepack"])
     .stderr(&format!(
-      "error: package number 0 is at revision {head} on the server, which is not the parent of \
+      "error: package number 1 is at revision {head} on the server, which is not the parent of \
       revision {revision}\n"
     ))
     .failure();
@@ -989,7 +989,7 @@ fn upload_rejects_unpublished_parent() {
       &server.address(),
       "--replace",
       "--number",
-      "0",
+      "1",
     ])
     .stderr(&stderr)
     .failure();
@@ -1020,7 +1020,7 @@ fn upload_replaces_package() {
     .stderr(
       "
         uploading 1 of 1 file
-        created package number 0
+        created package number 1
       ",
     )
     .success()
@@ -1041,14 +1041,14 @@ fn upload_replaces_package() {
     .stderr(
       "
         uploading 1 of 1 file
-        replaced package number 0
+        replaced package number 1
       ",
     )
     .success();
 
   server.get(format!("/package/{new}")).send();
 
-  server.get("/package/0").send();
+  server.get("/package/1").send();
 
   Test::new()
     .args(["gc", "--server", &server.address()])
@@ -1080,7 +1080,7 @@ fn upload_reports_lagging_servers() {
         servers: BTreeMap::from([(
           "baz".into(),
           ServerState {
-            number: 0,
+            number: 1,
             revision: Revision {
               package,
               parents: Some(NonEmptyOrderedSet::singleton(revision)),
@@ -1095,7 +1095,7 @@ fn upload_reports_lagging_servers() {
     .stderr(&format!(
       "
         uploading 1 of 1 file
-        created package number 0
+        created package number 1
         warning: revision {revision} has not yet been uploaded to `baz`
       "
     ))
@@ -1119,7 +1119,7 @@ fn upload_updates_implicitly() {
     .stderr(
       "
         uploading 1 of 1 file
-        created package number 0
+        created package number 1
       ",
     )
     .success()
@@ -1130,12 +1130,12 @@ fn upload_updates_implicitly() {
     .stderr(
       "
         uploading 1 of 1 file
-        updated package number 0
+        updated package number 1
       ",
     )
     .success()
     .args(["upload", "--server", &server.address(), "manifest.filepack"])
-    .stderr("package number 0 is up to date\n")
+    .stderr("package number 1 is up to date\n")
     .success();
 
   let head = Revision {
@@ -1150,7 +1150,7 @@ fn upload_updates_implicitly() {
       servers: BTreeMap::from([(
         format!("{}/", server.address()),
         ServerState {
-          number: 0,
+          number: 1,
           revision: head,
         },
       )]),
@@ -1173,7 +1173,7 @@ fn upload_updates_package() {
     .stderr(
       "
         uploading 1 of 1 file
-        created package number 0
+        created package number 1
       ",
     )
     .success()
@@ -1182,10 +1182,10 @@ fn upload_updates_package() {
       "--server",
       &server.address(),
       "--number",
-      "0",
+      "1",
       "manifest.filepack",
     ])
-    .stderr("package number 0 is up to date\n")
+    .stderr("package number 1 is up to date\n")
     .success()
     .write("foo", "baz")
     .arg("update")
@@ -1199,13 +1199,13 @@ fn upload_updates_package() {
       "--server",
       &server.address(),
       "--number",
-      "0",
+      "1",
       "manifest.filepack",
     ])
     .stderr(
       "
         uploading 1 of 1 file
-        updated package number 0
+        updated package number 1
       ",
     )
     .success();
@@ -1217,7 +1217,7 @@ fn upload_updates_package() {
     )
     .success();
 
-  for identifier in [old.to_string(), new.to_string(), "0".into()] {
+  for identifier in [old.to_string(), new.to_string(), "1".into()] {
     server.get(format!("/package/{identifier}")).send();
   }
 
@@ -1237,7 +1237,7 @@ fn upload_uploads_signatures() {
     .stderr(
       "
         uploading 1 of 1 file
-        created package number 0
+        created package number 1
         uploaded 1 signature
       ",
     )
@@ -1248,7 +1248,7 @@ fn upload_uploads_signatures() {
     .args(["upload", "--server", &server.address(), "foo"])
     .stderr(
       "
-        package number 0 is up to date
+        package number 1 is up to date
         uploaded 1 signature
       ",
     )
@@ -1260,13 +1260,13 @@ fn upload_uploads_signatures() {
     .args(["upload", "--server", &server.address(), "foo"])
     .stderr(
       "
-        server already has this revision as package number 0
+        server already has this revision as package number 1
         uploaded 1 signature
       ",
     )
     .success()
     .args(["upload", "--server", &server.address(), "foo"])
-    .stderr("package number 0 is up to date\n")
+    .stderr("package number 1 is up to date\n")
     .success();
 
   server.terminate().success();

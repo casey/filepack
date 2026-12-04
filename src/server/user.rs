@@ -51,11 +51,11 @@ mod tests {
 
   #[test]
   fn encoding() {
-    assert_encoding(User(0));
+    assert_encoding(User(1));
   }
 
   #[test]
   fn redb() {
-    assert_redb_impls(&[User(0), User(1), User(u64::MAX)]);
+    assert_redb_impls(&[User(1), User(2), User(u64::MAX)]);
   }
 }

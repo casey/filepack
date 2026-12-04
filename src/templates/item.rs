@@ -139,7 +139,7 @@ mod tests {
   fn navigation() {
     for identifier in [
       PackageIdentifier::Fingerprint(Fingerprint::EXAMPLE.parse().unwrap()),
-      PackageIdentifier::Number(0),
+      PackageIdentifier::Number(1),
     ] {
       let mut html = ItemHtml {
         fingerprint: Fingerprint::EXAMPLE.parse().unwrap(),
@@ -610,7 +610,7 @@ mod tests {
     assert_eq!(
       ItemHtml {
         fingerprint: Fingerprint::EXAMPLE.parse().unwrap(),
-        identifier: PackageIdentifier::Number(0),
+        identifier: PackageIdentifier::Number(1),
         metadata: Metadata {
           media: Some(Media::Image {
             items: vec![Item::test("foo/bar baz.png")],
@@ -627,8 +627,8 @@ mod tests {
             <hgroup>
               <h1>Image 1</h1>
               <p>
-                <a href=/package/0>
-                  0
+                <a href=/package/1>
+                  1
                 </a>
               </p>
             </hgroup>

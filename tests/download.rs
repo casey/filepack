@@ -115,7 +115,7 @@ fn download_does_not_record_state_for_shared_head() {
       &server.address(),
       "--replace",
       "--number",
-      "1",
+      "2",
     ])
     .success();
 
@@ -501,7 +501,7 @@ fn download_records_state() {
       servers: BTreeMap::from([(
         format!("{}/", server.address()),
         ServerState {
-          number: 1,
+          number: 2,
           revision,
         },
       )]),
@@ -661,7 +661,7 @@ fn download_retrieves_package() {
     .stderr(
       "
         uploading 4 of 4 files
-        created package number 0
+        created package number 1
       ",
     )
     .success();
@@ -726,7 +726,7 @@ fn download_retrieves_package_with_metadata() {
     .stderr(
       "
         uploading 5 of 5 files
-        created package number 0
+        created package number 1
       ",
     )
     .success();

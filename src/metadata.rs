@@ -798,7 +798,7 @@ mod tests {
 
     assert_eq!(
       metadata
-        .info(InfoBuilder::new(), PackageIdentifier::Number(0))
+        .info(InfoBuilder::new(), PackageIdentifier::Number(1))
         .build(),
       Info::Map(Vec::new()),
     );

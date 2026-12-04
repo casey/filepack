@@ -48,7 +48,7 @@ mod tests {
     assert_eq!(
       KeyHtml {
         key: PublicKey::EXAMPLE.parse().unwrap(),
-        numbers: BTreeSet::from([1, 0]),
+        numbers: BTreeSet::from([2, 1]),
         revisions: BTreeSet::from([RevisionHash::EXAMPLE.parse().unwrap(), RevisionHash::ZERO]),
       }
       .to_string(),
@@ -61,11 +61,11 @@ mod tests {
               <dd>
                 <ol role=list>
             <li>
-              <a href='/package/0'>0</a>
+              <a href='/package/1'>1</a>
 
             </li>
             <li>
-              <a href='/package/1'>1</a>
+              <a href='/package/2'>2</a>
 
             </li>
           </ol>
