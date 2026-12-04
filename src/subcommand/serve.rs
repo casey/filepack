@@ -1,9 +1,13 @@
 use {
   self::{
-    error_chain::ErrorChain, host_port::HostPort, login_form::LoginForm,
-    packages_query::PackagesQuery, public_routes::PublicRoutes, read_config::ReadConfig,
+    authenticated::Authenticated, deco_request::DecoRequest, deco_response::DecoResponse,
+    error_chain::ErrorChain, form_request::FormRequest, host_port::HostPort,
+    json_response::JsonResponse, logged_out::LoggedOut, login_form::LoginForm,
+    logout_redirect::LogoutRedirect, packages_query::PackagesQuery, page_error::PageError,
+    public::Public, public_routes::PublicRoutes, read_config::ReadConfig,
     redirect_config::RedirectConfig, redirect_destination::RedirectDestination,
-    register_form::RegisterForm, scheme::Scheme, spawn_config::SpawnConfig,
+    register_form::RegisterForm, scheme::Scheme, secure::Secure, session_redirect::SessionRedirect,
+    spawn_config::SpawnConfig, static_asset::StaticAsset, write_config::WriteConfig,
   },
   super::*,
   axum::{
@@ -22,20 +26,31 @@ use {
     AcmeConfig, EventOk, acme::LETS_ENCRYPT_PRODUCTION_DIRECTORY, axum::AxumAcceptor,
     caches::DirCache,
   },
+  server::{MediaItemResource, Mount, Resolved, Resource},
   templates::{
-    DirectoryHtml, FilesHtml, HistoryHtml, HomeHtml, ItemHtml, KeyHtml, LoginHtml, MediaHtml,
-    PackageHtml, PackageTextHtml, PackagesHtml, RegisterHtml,
+    DirectoryHtml, ErrorHtml, FilesHtml, HistoryHtml, HomeHtml, ItemHtml, KeyHtml, LoginHtml,
+    MediaHtml, PackageHtml, PackageTextHtml, PackagesHtml, RegisterHtml,
   },
   tokio::{net::TcpListener, runtime, task::block_in_place},
   tower_http::set_header::SetResponseHeaderLayer,
 };
 
-pub(crate) use self::{server_config::ServerConfig, write_config::WriteConfig};
+pub(crate) use self::{login::Login, server_config::ServerConfig};
 
+mod authenticated;
+mod deco_request;
+mod deco_response;
 mod error_chain;
+mod form_request;
 mod host_port;
+mod json_response;
+mod logged_out;
+mod login;
 mod login_form;
+mod logout_redirect;
 mod packages_query;
+mod page_error;
+mod public;
 mod public_routes;
 mod read_config;
 mod redirect_config;
@@ -43,8 +58,11 @@ mod redirect_destination;
 mod register_form;
 pub(crate) mod route;
 mod scheme;
+mod secure;
 mod server_config;
+mod session_redirect;
 mod spawn_config;
+mod static_asset;
 #[cfg(test)]
 mod tests;
 mod write_config;
@@ -57,6 +75,7 @@ const SEC_FETCH_SITE: HeaderName = HeaderName::from_static("sec-fetch-site");
 static THREAD_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 type HostPortExtension = Extension<HostPort>;
+type PageResult<T> = Result<PageHtml<T>, PageError>;
 type PublicRoutesExtension = Extension<Arc<PublicRoutes>>;
 type ReadConfigExtension = Extension<Arc<ReadConfig>>;
 type RedirectConfigExtension = Extension<Arc<RedirectConfig>>;

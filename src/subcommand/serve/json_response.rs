@@ -13,7 +13,7 @@ impl IntoResponse for JsonResponse {
 }
 
 impl Describe for JsonResponse {
-  fn describe(endpoint: &mut reference::Endpoint, _registry: &mut deco::Registry) {
-    endpoint.response = Some(reference::Response::Json);
+  fn describe(endpoint: &mut crate::reference::Endpoint, _registry: &mut deco::Registry) {
+    endpoint.response = Some(crate::reference::Response::Json);
   }
 }

@@ -1,4 +1,4 @@
-use {super::*, axum::response::Redirect};
+use super::*;
 
 pub(crate) struct SessionRedirect(pub(crate) Session);
 
@@ -9,7 +9,7 @@ impl IntoResponse for SessionRedirect {
 }
 
 impl Describe for SessionRedirect {
-  fn describe(endpoint: &mut reference::Endpoint, _registry: &mut deco::Registry) {
-    endpoint.response = Some(reference::Response::Redirect);
+  fn describe(endpoint: &mut crate::reference::Endpoint, _registry: &mut deco::Registry) {
+    endpoint.response = Some(crate::reference::Response::Redirect);
   }
 }

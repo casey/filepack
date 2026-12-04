@@ -1,6 +1,7 @@
 use {
   self::{
-    deco_value::DecoValue, invite_record::InviteRecord, passkey_record::PasskeyRecord,
+    database_metadata::DatabaseMetadata, deco_value::DecoValue, invite_record::InviteRecord,
+    mount_error::MountError, passkey_record::PasskeyRecord, sort_key::SortKey, user::User,
     user_record::UserRecord,
   },
   super::*,
@@ -9,6 +10,10 @@ use {
     ReadableTable, ReadableTableMetadata, TableDefinition,
   },
   templates::{HistoryHtml, KeyHtml, PackageHtml, PackageTextHtml},
+};
+
+pub(crate) use self::{
+  media_item_resource::MediaItemResource, mount::Mount, resolved::Resolved, resource::Resource,
 };
 
 macro_rules! multimap_table {
@@ -23,9 +28,17 @@ macro_rules! table {
   }
 }
 
+mod database_metadata;
 mod deco_value;
 mod invite_record;
+mod media_item_resource;
+mod mount;
+mod mount_error;
 mod passkey_record;
+mod resolved;
+mod resource;
+mod sort_key;
+mod user;
 mod user_record;
 
 table! { DIRECTORIES, "directories", Hash, () }

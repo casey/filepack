@@ -3,13 +3,12 @@ use {
   axum::{
     RequestPartsExt,
     extract::{FromRequestParts, OriginalUri},
-    http::{request::Parts, uri::PathAndQuery},
+    http::uri::PathAndQuery,
   },
   axum_extra::{
     TypedHeader,
     headers::{Authorization, authorization::Bearer},
   },
-  subcommand::serve::WriteConfig,
 };
 
 pub(crate) struct Authenticated;
@@ -60,7 +59,7 @@ impl<S: Send + Sync> FromRequestParts<S> for Authenticated {
 }
 
 impl Describe for Authenticated {
-  fn describe(endpoint: &mut reference::Endpoint, _registry: &mut deco::Registry) {
+  fn describe(endpoint: &mut crate::reference::Endpoint, _registry: &mut deco::Registry) {
     endpoint.authenticated = true;
   }
 }

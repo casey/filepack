@@ -34,7 +34,6 @@ use {
     audio_format::AudioFormat,
     audio_metadata::AudioMetadata,
     audio_position_error::AudioPositionError,
-    authenticated::Authenticated,
     base64::Base64,
     bit_reader::BitReader,
     bytes_error::BytesError,
@@ -51,10 +50,7 @@ use {
     compression::Compression,
     content::Content,
     context::Context,
-    database_metadata::DatabaseMetadata,
     date::Date,
-    deco_request::DecoRequest,
-    deco_response::DecoResponse,
     decode_error::DecodeError,
     decode_owned::DecodeOwned,
     descendants::Descendants,
@@ -83,7 +79,6 @@ use {
     filesystem_error::FilesystemError,
     flac_decoder::FlacDecoder,
     float_ext::FloatExt,
-    form_request::FormRequest,
     format::Format,
     functions::{
       check_case, check_metadata, current_dir, decode_path, default, file_href, format_size, now,
@@ -108,7 +103,6 @@ use {
     items::Items,
     json::Json,
     json_formatter::JsonFormatter,
-    json_response::JsonResponse,
     key_identifier::KeyIdentifier,
     key_identifier_error::KeyIdentifierError,
     key_name::KeyName,
@@ -123,9 +117,6 @@ use {
     lint_error::LintError,
     lint_selector::LintSelector,
     linter::Linter,
-    logged_out::LoggedOut,
-    login::Login,
-    logout_redirect::LogoutRedirect,
     m4a_decoder::M4aDecoder,
     m4a_error::M4aError,
     magic::Magic,
@@ -134,11 +125,8 @@ use {
     map_encoder::MapEncoder,
     media::Media,
     media_item::MediaItem,
-    media_item_resource::MediaItemResource,
     message::Message,
     mode::Mode,
-    mount::Mount,
-    mount_error::MountError,
     mp3_decoder::Mp3Decoder,
     mp3_error::Mp3Error,
     mp4_decoder::Mp4Decoder,
@@ -157,7 +145,6 @@ use {
     package_summary::PackageSummary,
     package_text::PackageText,
     packager::Packager,
-    page_error::PageError,
     passkey::Passkey,
     passkey_error::PasskeyError,
     path_error::PathError,
@@ -165,35 +152,28 @@ use {
     percent_encode::PercentEncode,
     private_key_error::PrivateKeyError,
     progress_bar::ProgressBar,
-    public::Public,
     public_key_error::PublicKeyError,
     relative_path::RelativePath,
     reqwest_response_ext::ReqwestResponseExt,
-    resolved::Resolved,
-    resource::Resource,
     resource_type::ResourceType,
     revision_hash::RevisionHash,
     rights::Rights,
     rotation::Rotation,
-    secure::Secure,
     server::Server,
     server_error::ServerError,
     server_url::ServerUrl,
     server_url_error::ServerUrlError,
     session::Session,
-    session_redirect::SessionRedirect,
     shell::Shell,
     shortcut::Shortcut,
     signature::Signature,
     signature_error::SignatureError,
     sort::Sort,
-    sort_key::SortKey,
-    static_asset::StaticAsset,
     stem::Stem,
     style::Style,
     subcommand::Subcommand,
     subcommand::serve::route::Route,
-    templates::{ErrorHtml, PageHtml},
+    templates::PageHtml,
     text::Text,
     text_format::TextFormat,
     ticked::Ticked,
@@ -207,7 +187,6 @@ use {
     type_name::TypeName,
     unknown_error::UnknownError,
     url_error::UrlError,
-    user::User,
     username::Username,
     username_error::UsernameError,
     utf8_path_ext::Utf8PathExt,
@@ -371,7 +350,6 @@ mod audio_error;
 mod audio_format;
 mod audio_metadata;
 mod audio_position_error;
-mod authenticated;
 mod base64;
 mod bit_reader;
 mod bytes;
@@ -390,11 +368,8 @@ mod compression;
 mod content;
 mod context;
 mod count;
-mod database_metadata;
 mod date;
 pub mod deco;
-mod deco_request;
-mod deco_response;
 mod decode;
 mod decode_error;
 mod decode_options;
@@ -435,7 +410,6 @@ mod fingerprint;
 mod flac_builder;
 mod flac_decoder;
 mod float_ext;
-mod form_request;
 mod format;
 mod functions;
 mod hash;
@@ -459,7 +433,6 @@ mod items;
 mod iterator_ext;
 pub mod json;
 mod json_formatter;
-mod json_response;
 mod key_identifier;
 mod key_identifier_error;
 mod key_name;
@@ -477,9 +450,6 @@ mod lint_group;
 mod lint_selector;
 mod linter;
 mod loader;
-mod logged_out;
-mod login;
-mod logout_redirect;
 mod m4a_decoder;
 mod m4a_error;
 mod magic;
@@ -490,12 +460,9 @@ mod map_decoder;
 mod map_encoder;
 mod media;
 mod media_item;
-mod media_item_resource;
 mod message;
 mod metadata;
 mod mode;
-mod mount;
-mod mount_error;
 mod mp3_builder;
 mod mp3_decoder;
 mod mp3_error;
@@ -522,7 +489,6 @@ mod package_text;
 mod packager;
 mod page;
 mod page_context;
-mod page_error;
 mod passkey;
 mod passkey_error;
 mod path_error;
@@ -532,37 +498,30 @@ mod png_builder;
 mod private_key;
 mod private_key_error;
 mod progress_bar;
-mod public;
 mod public_key;
 mod public_key_error;
 mod re;
 pub mod reference;
 mod relative_path;
 mod reqwest_response_ext;
-mod resolved;
-mod resource;
 mod resource_type;
 mod revision;
 mod revision_hash;
 mod rights;
 mod rotation;
-mod secure;
 mod server;
 mod server_error;
 mod server_state;
 mod server_url;
 mod server_url_error;
 mod session;
-mod session_redirect;
 mod shell;
 mod shortcut;
 mod signature;
 mod signature_error;
 mod sort;
-mod sort_key;
 mod sorted_set;
 mod state;
-mod static_asset;
 mod stem;
 mod style;
 mod subcommand;
@@ -583,7 +542,6 @@ mod type_name;
 mod unknown_error;
 mod unstable_feature;
 mod url_error;
-mod user;
 mod username;
 mod username_error;
 mod utf8_path_ext;
@@ -616,7 +574,6 @@ type Result<T = (), E = Error> = std::result::Result<T, E>;
 
 type DecodeResult<T = ()> = Result<T, DecodeError>;
 type FilesystemResult<T = ()> = Result<T, FilesystemError>;
-type PageResult<T> = Result<PageHtml<T>, PageError>;
 type ServerResult<T = ()> = Result<T, ServerError>;
 
 type Attestation = Signature<RevisionHash>;

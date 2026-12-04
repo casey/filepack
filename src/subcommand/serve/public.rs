@@ -1,7 +1,4 @@
-use {
-  super::*,
-  axum::{extract::FromRequestParts, http::request::Parts},
-};
+use {super::*, axum::extract::FromRequestParts};
 
 pub(crate) struct Public;
 
@@ -14,7 +11,7 @@ impl<S: Send + Sync> FromRequestParts<S> for Public {
 }
 
 impl Describe for Public {
-  fn describe(endpoint: &mut reference::Endpoint, _registry: &mut deco::Registry) {
+  fn describe(endpoint: &mut crate::reference::Endpoint, _registry: &mut deco::Registry) {
     endpoint.public = true;
   }
 }

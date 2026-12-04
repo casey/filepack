@@ -1,4 +1,4 @@
-use {super::*, axum::response::Redirect};
+use super::*;
 
 pub(crate) struct LogoutRedirect {
   pub(crate) private: bool,
@@ -15,7 +15,7 @@ impl IntoResponse for LogoutRedirect {
 }
 
 impl Describe for LogoutRedirect {
-  fn describe(endpoint: &mut reference::Endpoint, _registry: &mut deco::Registry) {
-    endpoint.response = Some(reference::Response::Redirect);
+  fn describe(endpoint: &mut crate::reference::Endpoint, _registry: &mut deco::Registry) {
+    endpoint.response = Some(crate::reference::Response::Redirect);
   }
 }
