@@ -43,13 +43,17 @@ a:not([href]) {
 }
 
 button, footer > a[download] {
+  align-items: center;
   background-color: var(--surface);
   border-radius: var(--radius-small);
   border: 1px solid var(--border);
   color: var(--muted);
   cursor: pointer;
+  display: inline-flex;
   font: inherit;
   font-size: 0.875em;
+  gap: var(--space-1);
+  justify-content: center;
   padding: var(--space-half) var(--space-2);
   text-decoration: none;
   transition: border-color var(--duration), color var(--duration);
@@ -219,6 +223,13 @@ dl, ol, ul, table {
   margin-block: var(--space-2);
 }
 
+svg {
+  fill: currentColor;
+  height: 1em;
+  scale: 1.25;
+  width: 1em;
+}
+
 table {
   border-collapse: collapse;
 }
@@ -284,20 +295,11 @@ body > header > nav {
 
   .button, button {
     align-self: center;
-    border-radius: 50%;
-    font-size: 0.7em;
-    height: 1.5em;
+    background-color: transparent;
+    border: none;
+    display: flex;
+    font-size: 1em;
     padding: 0;
-    width: 1.5em;
-  }
-
-  .logged-in {
-    background-color: currentColor;
-    border-color: currentColor;
-  }
-
-  .logged-out {
-    border: 1px solid currentColor;
   }
 }
 
@@ -328,6 +330,12 @@ body > header > nav {
   &:popover-open {
     display: grid;
     gap: var(--space-2);
+  }
+
+  span {
+    align-items: center;
+    display: flex;
+    gap: var(--space-1);
   }
 }
 

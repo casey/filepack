@@ -122,7 +122,7 @@ mod tests {
                   </div>
                   <div>
                     <a href=https://github.com/casey/filepack>GitHub</a>
-                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'><svg aria-hidden=true><use href=/static/icons.svg#help></use></svg></button>
                   </div>
                 </nav>
               </header>
@@ -191,7 +191,7 @@ mod tests {
                   </div>
                   <div>
                     <a href=https://github.com/casey/filepack>GitHub</a>
-                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'><svg aria-hidden=true><use href=/static/icons.svg#help></use></svg></button>
                   </div>
                 </nav>
               </header>
@@ -247,8 +247,8 @@ mod tests {
                   </div>
                   <div>
                     <a href=https://github.com/casey/filepack>GitHub</a>
-                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
-                    <button aria-label='Logged in' class=logged-in popovertarget=account title='Logged in'></button>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'><svg aria-hidden=true><use href=/static/icons.svg#help></use></svg></button>
+                    <button aria-label='Logged in' popovertarget=account title='Logged in'><svg aria-hidden=true><use href=/static/icons.svg#account-circle-fill></use></svg></button>
                   </div>
                 </nav>
               </header>
@@ -261,8 +261,8 @@ mod tests {
                 </dl>
               </div>
               <form action=/logout id=account method=post popover>
-                <span>baz</span>
-                <button>Log out</button>
+                <span><svg aria-hidden=true><use href=/static/icons.svg#person-fill></use></svg> baz</span>
+                <button><svg aria-hidden=true><use href=/static/icons.svg#logout></use></svg> Log out</button>
               </form>
             </body>
           </html>
@@ -308,8 +308,8 @@ mod tests {
                   </div>
                   <div>
                     <a href=https://github.com/casey/filepack>GitHub</a>
-                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
-                    <a aria-label='Log in' class='button logged-out' href=/login title='Log in'></a>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'><svg aria-hidden=true><use href=/static/icons.svg#help></use></svg></button>
+                    <a aria-label='Log in' class=button href=/login title='Log in'><svg aria-hidden=true><use href=/static/icons.svg#account-circle></use></svg></a>
                   </div>
                 </nav>
               </header>
@@ -395,7 +395,7 @@ mod tests {
                   </div>
                   <div>
                     <a href=https://github.com/casey/filepack>GitHub</a>
-                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'><svg aria-hidden=true><use href=/static/icons.svg#help></use></svg></button>
                   </div>
                 </nav>
               </header>
@@ -494,7 +494,7 @@ mod tests {
                   </div>
                   <div>
                     <a href=https://github.com/casey/filepack>GitHub</a>
-                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'><svg aria-hidden=true><use href=/static/icons.svg#help></use></svg></button>
                   </div>
                 </nav>
               </header>
@@ -542,7 +542,7 @@ mod tests {
                   </div>
                   <div>
                     <a href=https://github.com/casey/filepack>GitHub</a>
-                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'><svg aria-hidden=true><use href=/static/icons.svg#help></use></svg></button>
                   </div>
                 </nav>
               </header>
@@ -619,7 +619,7 @@ mod tests {
                   </div>
                   <div>
                     <a href=https://github.com/casey/filepack>GitHub</a>
-                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'><svg aria-hidden=true><use href=/static/icons.svg#help></use></svg></button>
                   </div>
                 </nav>
               </header>

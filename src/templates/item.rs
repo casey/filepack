@@ -430,7 +430,7 @@ mod tests {
                 </a>
               </p>
             </hgroup>
-            <a download href=/media/audio/{fingerprint}/item/1>Download</a>
+            <a download href=/media/audio/{fingerprint}/item/1><svg aria-hidden=true><use href=/static/icons.svg#download></use></svg> Download</a>
           </footer>
 
         "
@@ -470,7 +470,7 @@ mod tests {
                 </a>
               </p>
             </hgroup>
-            <a download href=/media/image/{fingerprint}/item/1>Download</a>
+            <a download href=/media/image/{fingerprint}/item/1><svg aria-hidden=true><use href=/static/icons.svg#download></use></svg> Download</a>
           </footer>
 
         "
@@ -503,7 +503,7 @@ mod tests {
                 </a>
               </p>
             </hgroup>
-            <a download href=/media/text/{fingerprint}/item/1>Download</a>
+            <a download href=/media/text/{fingerprint}/item/1><svg aria-hidden=true><use href=/static/icons.svg#download></use></svg> Download</a>
           </footer>
 
         "
@@ -533,7 +533,7 @@ mod tests {
                 </a>
               </p>
             </hgroup>
-            <a download href=/media/video/{fingerprint}/item/1>Download</a>
+            <a download href=/media/video/{fingerprint}/item/1><svg aria-hidden=true><use href=/static/icons.svg#download></use></svg> Download</a>
           </footer>
 
         "
@@ -570,7 +570,7 @@ mod tests {
                 </a>
               </p>
             </hgroup>
-            <a download href=/media/video/{fingerprint}/item/1>Download</a>
+            <a download href=/media/video/{fingerprint}/item/1><svg aria-hidden=true><use href=/static/icons.svg#download></use></svg> Download</a>
           </footer>
 
         "
@@ -600,7 +600,7 @@ mod tests {
                 </a>
               </p>
             </hgroup>
-            <a download href=/media/image/{fingerprint}/item/1>Download</a>
+            <a download href=/media/image/{fingerprint}/item/1><svg aria-hidden=true><use href=/static/icons.svg#download></use></svg> Download</a>
           </footer>
 
         "
@@ -632,7 +632,7 @@ mod tests {
                 </a>
               </p>
             </hgroup>
-            <a download href=/media/image/{fingerprint}/item/1>Download</a>
+            <a download href=/media/image/{fingerprint}/item/1><svg aria-hidden=true><use href=/static/icons.svg#download></use></svg> Download</a>
           </footer>
 
         "
