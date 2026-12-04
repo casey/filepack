@@ -1,9 +1,4 @@
-use {
-  super::*,
-  axum::{extract::FromRequestParts, http::request::Parts},
-  std::marker::PhantomData,
-  subcommand::serve::ServerConfig,
-};
+use {super::*, axum::extract::FromRequestParts, std::marker::PhantomData};
 
 pub(crate) struct Secure<E = PageError>(Url, PhantomData<E>);
 
@@ -32,7 +27,7 @@ impl<S: Send + Sync, E: From<ServerError> + IntoResponse> FromRequestParts<S> fo
 }
 
 impl<E> Describe for Secure<E> {
-  fn describe(endpoint: &mut reference::Endpoint, _registry: &mut deco::Registry) {
+  fn describe(endpoint: &mut crate::reference::Endpoint, _registry: &mut deco::Registry) {
     endpoint.secure = true;
   }
 }

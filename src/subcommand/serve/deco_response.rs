@@ -9,13 +9,13 @@ impl<T: Encode> IntoResponse for DecoResponse<T> {
 }
 
 impl<T: Encode> Describe for DecoResponse<T> {
-  fn describe(endpoint: &mut reference::Endpoint, registry: &mut deco::Registry) {
+  fn describe(endpoint: &mut crate::reference::Endpoint, registry: &mut deco::Registry) {
     let name = T::deco_schema(registry);
 
     let deco::Schema::Struct { fields, .. } = registry.remove(&name).unwrap() else {
       unreachable!()
     };
 
-    endpoint.response = Some(reference::Response::Deco { fields });
+    endpoint.response = Some(crate::reference::Response::Deco { fields });
   }
 }

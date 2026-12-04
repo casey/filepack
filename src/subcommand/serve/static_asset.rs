@@ -32,8 +32,8 @@ impl IntoResponse for StaticAsset {
 }
 
 impl Describe for StaticAsset {
-  fn describe(endpoint: &mut reference::Endpoint, _registry: &mut deco::Registry) {
-    endpoint.response = Some(reference::Response::Static);
+  fn describe(endpoint: &mut crate::reference::Endpoint, _registry: &mut deco::Registry) {
+    endpoint.response = Some(crate::reference::Response::Static);
   }
 }
 

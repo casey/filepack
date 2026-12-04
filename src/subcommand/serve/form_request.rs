@@ -1,21 +1,18 @@
 use {
   super::*,
-  axum::{
-    Form,
-    extract::{FromRequest, Request},
-  },
+  axum::{Form, extract::FromRequest},
   serde::de::DeserializeOwned,
 };
 
 pub(crate) struct FormRequest<T>(T);
 
 impl<T: Json> Describe for FormRequest<T> {
-  fn describe(endpoint: &mut reference::Endpoint, _registry: &mut deco::Registry) {
+  fn describe(endpoint: &mut crate::reference::Endpoint, _registry: &mut deco::Registry) {
     let json::Schema::Struct { fields, .. } = T::schema() else {
       unreachable!()
     };
 
-    endpoint.request = Some(reference::Request::Form { fields });
+    endpoint.request = Some(crate::reference::Request::Form { fields });
   }
 }
 

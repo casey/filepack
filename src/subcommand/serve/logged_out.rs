@@ -1,7 +1,4 @@
-use {
-  super::*,
-  axum::{extract::FromRequestParts, http::request::Parts},
-};
+use {super::*, axum::extract::FromRequestParts};
 
 pub(crate) struct LoggedOut;
 
@@ -19,5 +16,5 @@ impl<S: Send + Sync> FromRequestParts<S> for LoggedOut {
 }
 
 impl Describe for LoggedOut {
-  fn describe(_endpoint: &mut reference::Endpoint, _registry: &mut deco::Registry) {}
+  fn describe(_endpoint: &mut crate::reference::Endpoint, _registry: &mut deco::Registry) {}
 }
