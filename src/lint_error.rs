@@ -70,9 +70,6 @@ pub(crate) enum LintError {
   /// Licensed rights statements have a license identifier.
   #[snafu(display("metadata rights missing license"))]
   RightsLicenseMissing,
-  /// Metadata has a rights statement.
-  #[snafu(display("metadata missing rights"))]
-  RightsMissing,
   /// Permission and public domain rights statements have a basis, links, or
   /// sources.
   #[snafu(display("metadata rights missing basis, links, or sources"))]

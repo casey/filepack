@@ -73,7 +73,6 @@ impl LintGroup {
         PackageMissing,
         PackageSourcesMissing,
         RightsLicenseMissing,
-        RightsMissing,
         RightsSupportMissing,
         TimeMissing,
         TitleMissing,
