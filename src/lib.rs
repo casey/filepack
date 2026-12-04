@@ -95,6 +95,7 @@ use {
     hex_error::HexError,
     host::Host,
     host_error::HostError,
+    icon::Icon,
     image::Image,
     image_format::ImageFormat,
     image_metadata::ImageMetadata,
@@ -444,6 +445,7 @@ pub mod hex;
 mod hex_error;
 mod host;
 mod host_error;
+mod icon;
 mod image;
 mod image_format;
 mod image_metadata;

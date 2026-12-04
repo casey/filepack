@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+
+import re
+import urllib.request
+from pathlib import Path
+
+base = 'https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web'
+
+icons = [
+  'account-circle',
+  'account-circle-fill',
+  'download',
+  'help',
+  'logout',
+  'person-fill',
+]
+
+svg = '''<!--
+  https://github.com/google/material-design-icons
+  licensed under the Apache License, Version 2.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg">
+'''
+
+for icon in icons:
+  name = icon.removesuffix('-fill').replace('-', '_')
+  fill = '_fill1' if icon.endswith('-fill') else ''
+  url = f'{base}/{name}/materialsymbolsrounded/{name}{fill}_20px.svg'
+  with urllib.request.urlopen(url) as response:
+    source = response.read().decode()
+  viewbox, body = re.fullmatch(r'<svg[^>]* (viewBox="[^"]*")[^>]*>(.*)</svg>', source).groups()
+  svg += f'  <symbol id="{icon}" {viewbox}>{body}</symbol>\n'
+
+svg += '</svg>\n'
+
+Path('static/icons.svg').write_text(svg)

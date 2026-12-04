@@ -69,6 +69,9 @@ favicon-png:
     -define png:exclude-chunks=date,time \
     static/favicon.png
 
+icons:
+  ./bin/icons
+
 outdated:
   cargo outdated --workspace --root-deps-only
 

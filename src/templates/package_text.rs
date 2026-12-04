@@ -120,7 +120,7 @@ mod tests {
                 </a>
               </p>
             </hgroup>
-            <a download href=/license/{fingerprint}/2>Download</a>
+            <a download href=/license/{fingerprint}/2><svg aria-hidden=true><use href=/static/icons.svg#download></use></svg> Download</a>
           </footer>
 
         "

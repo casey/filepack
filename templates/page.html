@@ -52,11 +52,11 @@
         </div>
         <div>
           <a href=https://github.com/casey/filepack>GitHub</a>
-          <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>?</button>
+          <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'>{{ Trusted(Icon::Help) }}</button>
 %% if self.context.username.is_some() {
-          <button aria-label='Logged in' class=logged-in popovertarget=account title='Logged in'></button>
+          <button aria-label='Logged in' popovertarget=account title='Logged in'>{{ Trusted(Icon::AccountCircleFill) }}</button>
 %% } else if self.context.users {
-          <a aria-label='Log in' class='button logged-out' href=/login title='Log in'></a>
+          <a aria-label='Log in' class=button href=/login title='Log in'>{{ Trusted(Icon::AccountCircle) }}</a>
 %% }
         </div>
       </nav>
@@ -73,8 +73,8 @@
     </div>
 %% if let Some(username) = &self.context.username {
     <form action=/logout id=account method=post popover>
-      <span>{{ username }}</span>
-      <button>Log out</button>
+      <span>{{ Trusted(Icon::PersonFill) }} {{ username }}</span>
+      <button>{{ Trusted(Icon::Logout) }} Log out</button>
     </form>
 %% }
   </body>
