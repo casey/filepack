@@ -66,6 +66,9 @@ button, footer > a[download] {
 
 fieldset {
   border: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
   margin: 0;
   min-inline-size: 0;
   padding: 0;
@@ -81,7 +84,6 @@ input {
   border: 1px solid var(--border);
   color: var(--text);
   font: inherit;
-  font-size: 0.875em;
   padding: var(--space-half) var(--space-2);
 }
 
