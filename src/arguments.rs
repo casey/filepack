@@ -98,7 +98,7 @@ mod tests {
       let arguments = command
         .split(' ')
         .map(|word| match word {
-          "<DIRECTORY>" | "<KEY>" | "<SERVER>" => "foo",
+          "<DIRECTORY>" | "<KEY>" | "<LABEL>" | "<SERVER>" => "foo",
           "<FINGERPRINT>" | "<PACKAGE>" => Fingerprint::EXAMPLE,
           "<PACKAGE_NUMBER>" => "0",
           "<PUBLIC_KEY>" => PublicKey::EXAMPLE,
