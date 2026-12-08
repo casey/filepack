@@ -203,12 +203,16 @@ Packages can be uploaded to the server with
 the package content, the current revision, as well as signatures over the
 current revision.
 
+Revisions with parents that do not exist on the server cannot be uploaded, to
+ensure that there are no gaps in package history.
+
 `filepack upload` actually performs four distinct operations: package creation,
 update, replacement, and preview.
 
 After successfully creating, updating, or replacing a package on the server, the
 package number and new head for that server are recorded in a state entry in
-`.filepack/state.json` in the package root.
+`.filepack/state.json` in the package root. `--number <PACKAGE_NUMBER>` can be
+used to override the state entry for the destination server.
 
 The current package state can be printed with
 [`filepack state`](commands/filepack-state.md).
@@ -216,19 +220,15 @@ The current package state can be printed with
 The state entry for a server can be removed with
 [`filepack forget`](commands/filepack-forget.md).
 
-`filepack upload` defaults to operating on the package number recorded in the
-destination server's state entry, unless `--number N` is used to override it.
-
 ### Package Creation
 
-Package creation assigns a new package number to the current revision. It is the
-default when uploading a root revision to a server without a state entry.
+A new package can be uploaded with:
 
-Running `filepack upload` with a revision that is currently a head will return
-the existing package number.
+```sh
+filepack upload --server <SERVER> --new
+```
 
-Revisions with parents that do not exist on the server cannot be uploaded, to
-ensure that there are no gaps in package history.
+Package creation assigns a new package number to the current revision.
 
 ### Package Update
 
@@ -238,9 +238,14 @@ A previously uploaded package may be updated with:
 filepack upload --server <SERVER>
 ```
 
-The server head must be a parent of the current revision. If the destination
-server does not have a state entry, the package whose head is the parent of the
-current revision is updated.
+The server head must be a parent of the current revision.
+
+If no state entry for the destination server exists, use `--number` to pass the
+package number to update:
+
+```sh
+filepack upload --server <SERVER> --number <PACKAGE_NUMBER>
+```
 
 If two clients race to update the same package, the server will accept the first
 and reject the second with `409 Conflict`.
@@ -255,6 +260,13 @@ A previously uploaded package can be replaced with:
 
 ```sh
 filepack upload --server <SERVER> --replace
+```
+
+If no state entry for the destination server exists, use `--number` to pass the
+package number to replace:
+
+```sh
+filepack upload --server <SERVER> --replace --number <PACKAGE_NUMBER>
 ```
 
 The parent revisions of the replacement must already be present on the server.

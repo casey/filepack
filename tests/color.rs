@@ -48,7 +48,7 @@ fn force_color_log() {
     .success()
     .env("FILEPACK_LOG", "filepack=debug")
     .env("FORCE_COLOR", "foo")
-    .args(["upload", "--server", &server.address()])
+    .args(["upload", "--server", &server.address(), "--new"])
     .stderr_regex(
       r"
         uploading 0 of 0 files

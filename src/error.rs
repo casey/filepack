@@ -32,7 +32,7 @@ pub enum Error {
     source: AudioPositionError,
   },
   #[snafu(display(
-    "track `{path}` {tag} tag `{actual}` does not match metadata {field} `{expected}`"
+    "track `{path}` {tag} tag `{actual}` does not match metadata {field} `{expected}`",
   ))]
   AudioTagMismatch {
     actual: Line,
@@ -171,7 +171,7 @@ pub enum Error {
     second: KeyIdentifier,
   },
   #[snafu(display(
-    "embedded file in manifest `{path}` should have hash `{expected}` but has hash `{actual}`"
+    "embedded file in manifest `{path}` should have hash `{expected}` but has hash `{actual}`",
   ))]
   EmbeddedFileHashMismatch {
     actual: Hash,
@@ -180,7 +180,7 @@ pub enum Error {
     path: DisplayPath,
   },
   #[snafu(display(
-    "embedded file `{hash}` in manifest `{path}` should have size {expected} but has size {actual}"
+    "embedded file `{hash}` in manifest `{path}` should have size {expected} but has size {actual}",
   ))]
   EmbeddedFileSizeMismatch {
     actual: u64,
@@ -345,7 +345,7 @@ pub enum Error {
   },
   #[snafu(display(
     "manifest `{path}` already exists, use `filepack update` to update it or `--force` to \
-     overwrite it"
+     overwrite it",
   ))]
   ManifestAlreadyExists {
     backtrace: Option<Backtrace>,
@@ -480,7 +480,7 @@ pub enum Error {
     path: RelativePath,
   },
   #[snafu(display(
-    "no private key for `{key}`, run `filepack unsign --key {key}` to remove its signature"
+    "no private key for `{key}`, run `filepack unsign --key {key}` to remove its signature",
   ))]
   ResignKeyMissing {
     backtrace: Option<Backtrace>,
@@ -509,29 +509,8 @@ pub enum Error {
   },
   #[snafu(display("revision hash mismatch"))]
   RevisionHashMismatch { backtrace: Option<Backtrace> },
-  #[snafu(display(
-    "server already has this revision as package numbers {numbers}, use `--number N` to select one"
-  ))]
-  RevisionNumberAmbiguous {
-    backtrace: Option<Backtrace>,
-    numbers: Ticked<u64>,
-  },
-  #[snafu(display("parent revision {parent} is not the head of a package on `{server}`"))]
-  RevisionParentNotHead {
-    backtrace: Option<Backtrace>,
-    parent: RevisionHash,
-    server: String,
-  },
-  #[snafu(display(
-    "parent revision {parent} is the head of packages {numbers} on `{server}`, use `--number N` to \
-     select one"
-  ))]
-  RevisionParentNumberAmbiguous {
-    backtrace: Option<Backtrace>,
-    numbers: Ticked<u64>,
-    parent: RevisionHash,
-    server: String,
-  },
+  #[snafu(display("revision with parents cannot be uploaded with `--new`"))]
+  RevisionParentUnexpected { backtrace: Option<Backtrace> },
   #[snafu(display("parent revision {parent} has not been uploaded to `{server}`"))]
   RevisionParentUnpublished {
     backtrace: Option<Backtrace>,
@@ -540,7 +519,7 @@ pub enum Error {
   },
   #[snafu(display(
     "package number {number} is at revision {head} on the server, which is not the parent of \
-     revision {revision}"
+     revision {revision}",
   ))]
   RevisionStale {
     backtrace: Option<Backtrace>,
@@ -583,7 +562,7 @@ pub enum Error {
     identifier: KeyIdentifier,
   },
   #[snafu(display(
-    "file with hash `{hash}` has size {manifest} in manifest but size {disk} on disk"
+    "file with hash `{hash}` has size {manifest} in manifest but size {disk} on disk",
   ))]
   SizeMismatch {
     backtrace: Option<Backtrace>,
@@ -610,6 +589,15 @@ pub enum Error {
   StandardOutputIo {
     backtrace: Option<Backtrace>,
     source: io::Error,
+  },
+  #[snafu(display(
+    "state entry for server `{server}` already has package number {number}, use `filepack forget` \
+     to remove it",
+  ))]
+  StateEntryExists {
+    backtrace: Option<Backtrace>,
+    number: u64,
+    server: String,
   },
   #[snafu(display("no state entry for server `{server}`"))]
   StateEntryMissing {
@@ -644,7 +632,7 @@ pub enum Error {
     source: Utf8Error,
   },
   #[snafu(display(
-    "thumbnail for `{image}` conflicts with `{path}`, use `--force` to overwrite it"
+    "thumbnail for `{image}` conflicts with `{path}`, use `--force` to overwrite it",
   ))]
   ThumbnailAlreadyExists {
     backtrace: Option<Backtrace>,
@@ -709,6 +697,11 @@ pub enum Error {
     backtrace: Option<Backtrace>,
     feature: crate::UnstableFeature,
   },
+  #[snafu(display(
+    "no package number to update, use `--new` to assign a new package number or `--number N` to \
+     update an existing package number",
+  ))]
+  UpdateNumberMissing { backtrace: Option<Backtrace> },
   #[snafu(display("invalid video `{path}`"))]
   Video {
     backtrace: Option<Backtrace>,

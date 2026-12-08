@@ -6,7 +6,7 @@ pub(crate) enum TokenError {
   #[snafu(display("token has incorrect domain `{domain}`"))]
   Domain { domain: String },
   #[snafu(display(
-    "token is expired: token with timestamp {timestamp} expires at {expiry} which is before now {now}"
+    "token is expired: token with timestamp {timestamp} expires at {expiry} which is before now {now}",
   ))]
   Expired {
     expiry: u64,
@@ -18,7 +18,7 @@ pub(crate) enum TokenError {
   #[snafu(display("token has incorrect path `{path}`"))]
   Path { path: String },
   #[snafu(display(
-    "token is not yet valid: token with timestamp {timestamp} becomes valid at {start} which is after now {now}"
+    "token is not yet valid: token with timestamp {timestamp} becomes valid at {start} which is after now {now}",
   ))]
   Pending {
     now: u64,

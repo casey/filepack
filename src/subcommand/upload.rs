@@ -20,6 +20,13 @@ pub(crate) struct Upload {
     value_name = "PATH",
   )]
   input: Option<Utf8PathBuf>,
+  #[arg(
+    conflicts_with_all = ["number", "replace"],
+    group = "mode",
+    help = "Assign a new package number",
+    long,
+  )]
+  new: bool,
   #[arg(group = "mode", help = "Upload package without revision", long)]
   no_revision: bool,
   #[arg(
@@ -218,20 +225,24 @@ impl Upload {
       }
 
       return Ok(());
+    } else if self.new {
+      if let Some(number) = number {
+        return Err(error::StateEntryExists { number, server }.build());
+      }
+
+      ensure! {
+        parents.is_empty(),
+        error::RevisionParentUnexpected,
+      }
+
+      api::revision::post::Mode::New
     } else if self.replace {
       let number = number.context(error::ReplaceNumberMissing)?;
 
-      for &parent in parents {
-        client
-          .revision_opt(parent)?
-          .context(error::RevisionParentUnpublished {
-            parent,
-            server: &server,
-          })?;
-      }
-
       api::revision::post::Mode::Replace { number }
-    } else if let Some(number) = number {
+    } else {
+      let number = number.context(error::UpdateNumberMissing)?;
+
       let head = client.number(number)?.revision;
 
       if head == revision {
@@ -260,58 +271,16 @@ impl Upload {
       }
 
       api::revision::post::Mode::Update { number }
-    } else if let Some(response) = client.revision_opt(revision)?
-      && let Some(&number) = response.numbers.first()
-    {
-      ensure! {
-        response.numbers.len() == 1,
-        error::RevisionNumberAmbiguous {
-          numbers: response.numbers.iter().copied().collect::<BTreeSet<u64>>(),
-        },
-      }
+    };
 
-      state
-        .servers
-        .insert(server, ServerState { number, revision });
-
-      state.save(&root)?;
-
-      if !options.quiet {
-        eprintln!("server already has this revision as package number {number}");
-      }
-
-      Self::finish(&options, &client, &manifest, revision, &state)?;
-
-      return Ok(());
-    } else if let Some(&parent) = parents.first() {
-      let response = client
+    for &parent in parents {
+      client
         .revision_opt(parent)?
         .context(error::RevisionParentUnpublished {
           parent,
           server: &server,
         })?;
-
-      ensure! {
-        response.numbers.len() <= 1,
-        error::RevisionParentNumberAmbiguous {
-          numbers: response.numbers.iter().copied().collect::<BTreeSet<u64>>(),
-          parent,
-          server,
-        },
-      }
-
-      let number = *response
-        .numbers
-        .first()
-        .context(error::RevisionParentNotHead {
-          parent,
-          server: &server,
-        })?;
-
-      api::revision::post::Mode::Update { number }
-    } else {
-      api::revision::post::Mode::New
-    };
+    }
 
     let context = Self::upload_package_contents(&options, client, loader, &manifest, package)?;
 
@@ -401,6 +370,42 @@ mod tests {
   #[test]
   fn file_requires_path() {
     assert_missing_argument::<Upload>(&["--server", "http://127.0.0.1:1", "--file"], &["<PATH>"]);
+  }
+
+  #[test]
+  fn new_conflicts_with_file() {
+    assert_argument_conflict::<Upload>(
+      &["--server", "http://127.0.0.1:1", "--file", "--new", "foo"],
+      "--file",
+      "--new",
+    );
+  }
+
+  #[test]
+  fn new_conflicts_with_no_revision() {
+    assert_argument_conflict::<Upload>(
+      &["--server", "http://127.0.0.1:1", "--no-revision", "--new"],
+      "--no-revision",
+      "--new",
+    );
+  }
+
+  #[test]
+  fn new_conflicts_with_number() {
+    assert_argument_conflict::<Upload>(
+      &["--server", "http://127.0.0.1:1", "--new", "--number", "1"],
+      "--new",
+      "--number <NUMBER>",
+    );
+  }
+
+  #[test]
+  fn new_conflicts_with_replace() {
+    assert_argument_conflict::<Upload>(
+      &["--server", "http://127.0.0.1:1", "--new", "--replace"],
+      "--new",
+      "--replace",
+    );
   }
 
   #[test]
