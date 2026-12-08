@@ -16,7 +16,7 @@ fn delete_all() {
     ["foo", "bar"].map(|package| fingerprint(&test.path().join(package).join("manifest.filepack")));
 
   let test = test
-    .args(["upload", "--server", &server.address(), "foo"])
+    .args(["upload", "--server", &server.address(), "--new", "foo"])
     .stderr(
       "
         uploading 1 of 1 file
@@ -26,7 +26,7 @@ fn delete_all() {
     .success();
 
   test
-    .args(["upload", "--server", &server.address(), "bar"])
+    .args(["upload", "--server", &server.address(), "--new", "bar"])
     .stderr(
       "
         uploading 1 of 1 file
@@ -76,7 +76,13 @@ fn delete_package_succeeds() {
     .write("foo", "bar")
     .arg("create")
     .success()
-    .args(["upload", "--server", &server.address(), "manifest.filepack"])
+    .args([
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "manifest.filepack",
+    ])
     .stderr(
       "
         uploading 1 of 1 file
@@ -126,6 +132,7 @@ fn restricted_delete_succeeds_with_auth() {
       "upload",
       "--server",
       &server.address(),
+      "--new",
       "--auth",
       "master",
       "pkg",

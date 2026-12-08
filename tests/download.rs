@@ -55,7 +55,7 @@ fn download_does_not_record_state_for_old_revision() {
     .write("foo", "bar")
     .arg("create")
     .success()
-    .args(["--quiet", "upload", "--server", &server.address()])
+    .args(["--quiet", "upload", "--server", &server.address(), "--new"])
     .success();
 
   let revision = fingerprint(&test.path().join("manifest.filepack"))
@@ -92,7 +92,7 @@ fn download_does_not_record_state_for_shared_head() {
   let test = Test::new()
     .arg("create")
     .success()
-    .args(["--quiet", "upload", "--server", &server.address()])
+    .args(["--quiet", "upload", "--server", &server.address(), "--new"])
     .success();
 
   let revision = fingerprint(&test.path().join("manifest.filepack"))
@@ -104,7 +104,7 @@ fn download_does_not_record_state_for_shared_head() {
     .touch("foo")
     .arg("create")
     .success()
-    .args(["--quiet", "upload", "--server", &server.address()])
+    .args(["--quiet", "upload", "--server", &server.address(), "--new"])
     .success();
 
   test
@@ -471,13 +471,13 @@ fn download_records_state() {
     .touch("foo")
     .arg("create")
     .success()
-    .args(["--quiet", "upload", "--server", &server.address()])
+    .args(["--quiet", "upload", "--server", &server.address(), "--new"])
     .success();
 
   let test = Test::new()
     .arg("create")
     .success()
-    .args(["--quiet", "upload", "--server", &server.address()])
+    .args(["--quiet", "upload", "--server", &server.address(), "--new"])
     .success();
 
   let revision = fingerprint(&test.path().join("manifest.filepack"))
@@ -587,7 +587,14 @@ fn download_requires_signature_from_key() {
     .create_dir("foo")
     .args(["create", "--sign", "foo"])
     .success()
-    .args(["--quiet", "upload", "--server", &server.address(), "foo"])
+    .args([
+      "--quiet",
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "foo",
+    ])
     .success();
 
   let revision = fingerprint(&test.path().join("foo/manifest.filepack"))
@@ -657,7 +664,13 @@ fn download_retrieves_package() {
   let fingerprint = fingerprint(&path);
 
   test
-    .args(["upload", "--server", &server.address(), "manifest.filepack"])
+    .args([
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "manifest.filepack",
+    ])
     .stderr(
       "
         uploading 4 of 4 files
@@ -722,7 +735,13 @@ fn download_retrieves_package_with_metadata() {
   let fingerprint = fingerprint(&test.path().join("manifest.filepack"));
 
   test
-    .args(["upload", "--server", &server.address(), "manifest.filepack"])
+    .args([
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "manifest.filepack",
+    ])
     .stderr(
       "
         uploading 5 of 5 files
@@ -795,7 +814,7 @@ fn download_retrieves_revision() {
     .write("foo", "bar")
     .arg("create")
     .success()
-    .args(["--quiet", "upload", "--server", &server.address()])
+    .args(["--quiet", "upload", "--server", &server.address(), "--new"])
     .success()
     .write("foo", "baz")
     .arg("update")
@@ -846,7 +865,14 @@ fn download_retrieves_signatures() {
     .write("foo/bar", "baz")
     .args(["create", "--sign", "foo"])
     .success()
-    .args(["--quiet", "upload", "--server", &server.address(), "foo"])
+    .args([
+      "--quiet",
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "foo",
+    ])
     .success();
 
   let path = test.path().join("foo/manifest.filepack");
@@ -977,7 +1003,14 @@ fn download_verifies_signature_from_key() {
     .create_dir("foo")
     .args(["create", "--sign", "foo"])
     .success()
-    .args(["--quiet", "upload", "--server", &server.address(), "foo"])
+    .args([
+      "--quiet",
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "foo",
+    ])
     .success();
 
   let revision = fingerprint(&test.path().join("foo/manifest.filepack"))

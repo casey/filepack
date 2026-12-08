@@ -255,7 +255,7 @@ filepack download --server <SERVER> --revision <REVISION> <DIRECTORY>
 And upload it to the server that needs it with:
 
 ```sh
-filepack upload --server <SERVER> <DIRECTORY>
+filepack upload --server <SERVER> --number <PACKAGE_NUMBER> <DIRECTORY>
 ```
 
 Lints
@@ -427,11 +427,15 @@ server. To upload to the fictitious `example.com` server and authorize with your
 `master` key pair:
 
 ```sh
-filepack upload --auth master --server example.com
+filepack upload --auth master --server example.com --new
 ```
 
 The package may be regenerated and a new revision published to the same package
-number by running the same upload command above.
+number with:
+
+```sh
+filepack upload --auth master --server example.com
+```
 
 State
 -----

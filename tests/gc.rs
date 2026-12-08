@@ -8,7 +8,13 @@ fn gc_removes_orphaned_package_data() {
     .write("foo", "bar")
     .arg("create")
     .success()
-    .args(["upload", "--server", &server.address(), "manifest.filepack"])
+    .args([
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "manifest.filepack",
+    ])
     .stderr(
       "
         uploading 1 of 1 file

@@ -6424,13 +6424,13 @@ fn verify_package_assigns_numbers() {
 
   let foo = PackageBuilder::new().file("foo", b"foo").upload(&server);
 
-  server.publish(foo, 1);
+  server.publish(foo, 2);
 
   let bar = PackageBuilder::new().file("bar", b"bar").upload(&server);
 
-  server.publish(bar, 2);
+  server.publish(bar, 4);
 
-  let revision = server.publish(foo, 1);
+  let revision = server.publish(foo, 5);
 
   server
     .post(format!("/api/revision/{revision}"))
@@ -6594,17 +6594,6 @@ fn verify_package_replace_shares_head() {
       )
       .send();
   }
-
-  server
-    .post(format!("/api/revision/{revision}"))
-    .body(
-      api::revision::post::Request {
-        mode: api::revision::post::Mode::New,
-      }
-      .encode_to_vec(),
-    )
-    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
-    .send();
 }
 
 #[test]

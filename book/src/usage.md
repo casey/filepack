@@ -173,7 +173,7 @@ Upload the package in the current directory and print its server-assigned
 package number with:
 
 ```sh
-filepack upload --server 127.0.0.1:8000
+filepack upload --server 127.0.0.1:8000 --new
 ```
 
 Open `http://127.0.0.1:8000` in your web browser to view packages. Media items

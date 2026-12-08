@@ -152,22 +152,6 @@ languages:
     | "(\"\( .["alpha_2"] )\", \"\( .name | gsub(" \\([^)]*\\)"; "") )\"),"' \
     /opt/homebrew/share/iso-codes/json/iso_639-3.json
 
-upload:
-  rm -rf tmp/upload
-  git clone . tmp/upload
-  rm -rf tmp/upload/.git
-  cargo build --release
-  ./target/release/filepack create tmp/upload
-  ./target/release/filepack upload tmp/upload/manifest.filepack --server https://filepack.com --auth master
-
-download:
-  #!/usr/bin/env bash
-  set -euxo pipefail
-  rm -rf tmp/download
-  cargo build --release
-  fingerprint=`./target/release/filepack fingerprint tmp/upload/manifest.filepack`
-  ./target/release/filepack download --server https://filepack.com --package $fingerprint tmp/download
-
 clear-server:
   rm ~/.filepack/database.redb
 

@@ -8,7 +8,7 @@ pub(crate) enum ServerError {
   #[snafu(display("malformed API version header `{value}`"))]
   ApiVersionMalformed { value: String },
   #[snafu(display(
-    "unsupported API version {version}, this server supports API version {API_VERSION}"
+    "unsupported API version {version}, this server supports API version {API_VERSION}",
   ))]
   ApiVersionUnsupported { version: u64 },
   #[snafu(display("package {fingerprint} artwork not found"))]
@@ -44,7 +44,7 @@ pub(crate) enum ServerError {
   #[snafu(display("failed to decode directory {hash}"))]
   DirectoryDecode { hash: Hash, source: DecodeError },
   #[snafu(display(
-    "directory {directory} references missing {ty} entry `{name}` with hash {hash}"
+    "directory {directory} references missing {ty} entry `{name}` with hash {hash}",
   ))]
   DirectoryEntryMissing {
     directory: Hash,
@@ -88,7 +88,7 @@ pub(crate) enum ServerError {
   #[snafu(display("{source}"))]
   HashParse { source: HexError },
   #[snafu(display(
-    "history cannot be accessed by fingerprint, browse package {fingerprint} by number or revision"
+    "history cannot be accessed by fingerprint, browse package {fingerprint} by number or revision",
   ))]
   HistoryByFingerprint { fingerprint: Fingerprint },
   #[snafu(display("missing host header"))]
@@ -134,14 +134,14 @@ pub(crate) enum ServerError {
   MediaTypeDoesNotHaveItems { ty: crate::MediaType },
   #[snafu(display(
     "mounted package {fingerprint} has unexpected media type {media_type}, only web packages may \
-     be mounted"
+     be mounted",
   ))]
   MountedPackageMediaType {
     fingerprint: Fingerprint,
     media_type: crate::MediaType,
   },
   #[snafu(display(
-    "mounted package {fingerprint} has no media type, only web packages may be mounted"
+    "mounted package {fingerprint} has no media type, only web packages may be mounted",
   ))]
   MountedPackageNoMediaType { fingerprint: Fingerprint },
   #[snafu(display("{source}"))]
@@ -215,7 +215,7 @@ pub(crate) enum ServerError {
   #[snafu(display("package {fingerprint} readme not found"))]
   ReadmeNotFound { fingerprint: Fingerprint },
   #[snafu(display(
-    "package number {number} is at revision {head} but revision's parent is {parent}"
+    "package number {number} is at revision {head} but revision's parent is {parent}",
   ))]
   RevisionConflict {
     head: RevisionHash,
@@ -235,7 +235,7 @@ pub(crate) enum ServerError {
   #[snafu(display("revision {revision} not found"))]
   RevisionNotFound { revision: RevisionHash },
   #[snafu(display(
-    "revision {revision} has no parent but package number {number} is at revision {head}"
+    "revision {revision} has no parent but package number {number} is at revision {head}",
   ))]
   RevisionParentMissing {
     head: RevisionHash,
@@ -281,7 +281,7 @@ pub(crate) enum ServerError {
   #[snafu(display("username `{username}` is taken"))]
   UsernameTaken { username: Username },
   #[snafu(display(
-    "writes forbidden, server must be started with `--admin-key` or `--unrestricted-writes`"
+    "writes forbidden, server must be started with `--admin-key` or `--unrestricted-writes`",
   ))]
   WriteForbidden,
 }

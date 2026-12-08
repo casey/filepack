@@ -28,6 +28,7 @@ fn private_upload_succeeds_with_auth() {
       "upload",
       "--server",
       &server.address(),
+      "--new",
       "--auth",
       "master",
       "pkg",
@@ -51,14 +52,7 @@ fn quiet() {
     .write("foo", "bar")
     .arg("create")
     .success()
-    .args(["--quiet", "upload", "--server", &server.address()])
-    .success()
-    .args(["--quiet", "upload", "--server", &server.address()])
-    .success();
-
-  Test::new()
-    .write("foo", "bar")
-    .arg("create")
+    .args(["--quiet", "upload", "--server", &server.address(), "--new"])
     .success()
     .args(["--quiet", "upload", "--server", &server.address()])
     .success();
@@ -120,7 +114,13 @@ fn reupload_package_succeeds() {
     .write("sub/qux", "ddd")
     .arg("create")
     .success()
-    .args(["upload", "--server", &server.address(), "manifest.filepack"])
+    .args([
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "manifest.filepack",
+    ])
     .stderr(
       "
         uploading 4 of 4 files
@@ -243,7 +243,7 @@ fn upload_ignores_unrecognized_signatures() {
   add_unknown_signature(&test.path().join("foo/manifest.filepack"));
 
   test
-    .args(["upload", "--server", &server.address(), "foo"])
+    .args(["upload", "--server", &server.address(), "--new", "foo"])
     .stderr(
       "
         uploading 0 of 0 files
@@ -253,6 +253,67 @@ fn upload_ignores_unrecognized_signatures() {
       ",
     )
     .success();
+
+  server.terminate().success();
+}
+
+#[test]
+fn upload_new_assigns_new_number() {
+  let server = Test::new().serve().spawn();
+
+  Test::new()
+    .write("foo", "bar")
+    .arg("create")
+    .success()
+    .args(["upload", "--server", &server.address(), "--new"])
+    .stderr(
+      "
+        uploading 1 of 1 file
+        created package number 1
+      ",
+    )
+    .success()
+    .remove_file(".filepack/state.json")
+    .args(["upload", "--server", &server.address(), "--new"])
+    .stderr(
+      "
+        uploading 0 of 1 file
+        created package number 2
+      ",
+    )
+    .success();
+
+  server.terminate().success();
+}
+
+#[test]
+fn upload_new_rejects_parents() {
+  let test = Test::new().arg("create").success();
+
+  add_parent(&test.path().join("manifest.filepack"));
+
+  test
+    .args(["upload", "--server", "http://127.0.0.1:1", "--new"])
+    .stderr("error: revision with parents cannot be uploaded with `--new`\n")
+    .failure();
+}
+
+#[test]
+fn upload_new_rejects_state_entry() {
+  let server = Test::new().serve().spawn();
+
+  Test::new()
+    .arg("create")
+    .success()
+    .args(["--quiet", "upload", "--server", &server.address(), "--new"])
+    .success()
+    .args(["upload", "--server", &server.address(), "--new"])
+    .stderr(&format!(
+      "error: state entry for server `{}/` already has package number 1, use `filepack forget` to \
+       remove it\n",
+      server.address(),
+    ))
+    .failure();
 
   server.terminate().success();
 }
@@ -299,7 +360,7 @@ fn upload_package_accepts_directory() {
     .write("foo/bar", "bar")
     .args(["create", "foo"])
     .success()
-    .args(["upload", "--server", &server.address(), "foo"])
+    .args(["upload", "--server", &server.address(), "--new", "foo"])
     .stderr(
       "
         uploading 1 of 1 file
@@ -319,7 +380,7 @@ fn upload_package_defaults_to_current_directory() {
     .write("foo", "bar")
     .arg("create")
     .success()
-    .args(["upload", "--server", &server.address()])
+    .args(["upload", "--server", &server.address(), "--new"])
     .stderr(
       "
         uploading 1 of 1 file
@@ -512,7 +573,13 @@ fn upload_package_serves_package_html() {
   let fingerprint = fingerprint(&test.path().join("manifest.filepack"));
 
   test
-    .args(["upload", "--server", &server.address(), "manifest.filepack"])
+    .args([
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "manifest.filepack",
+    ])
     .stderr(
       "
         uploading 2 of 2 files
@@ -571,7 +638,7 @@ fn upload_package_skips_directories_already_on_server() {
     .arg("create")
     .success()
     .env("FILEPACK_LOG", "filepack=debug")
-    .args(["upload", "--server", &server.address()])
+    .args(["upload", "--server", &server.address(), "--new"])
     .stderr_regex_path(
       r"
         uploading 1 of 1 file
@@ -616,7 +683,13 @@ fn upload_package_skips_files_already_on_server() {
     .arg("create")
     .success()
     .env("FILEPACK_LOG", "filepack=debug")
-    .args(["upload", "--server", &server.address(), "manifest.filepack"])
+    .args([
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "manifest.filepack",
+    ])
     .stderr_regex_path(
       r"
         uploading 1 of 2 files
@@ -665,7 +738,13 @@ fn upload_package_uploads_files() {
   let root = Hash::from(fingerprint(&test.path().join("manifest.filepack")));
 
   test
-    .args(["upload", "--server", &server.address(), "manifest.filepack"])
+    .args([
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "manifest.filepack",
+    ])
     .stderr(
       "
         uploading 4 of 4 files
@@ -696,7 +775,7 @@ fn upload_records_state() {
   Test::new()
     .arg("create")
     .success()
-    .args(["--quiet", "upload", "--server", &server.address()])
+    .args(["--quiet", "upload", "--server", &server.address(), "--new"])
     .success();
 
   let test = Test::new().write("foo", "bar").arg("create").success();
@@ -706,7 +785,13 @@ fn upload_records_state() {
     .hash();
 
   let test = test
-    .args(["upload", "--server", &server.address(), "manifest.filepack"])
+    .args([
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "manifest.filepack",
+    ])
     .stderr(
       "
         uploading 1 of 1 file
@@ -735,119 +820,6 @@ fn upload_records_state() {
 }
 
 #[test]
-fn upload_recovers_number_from_parent() {
-  let server = Test::new().serve().spawn();
-
-  Test::new()
-    .write("foo", "bar")
-    .arg("create")
-    .success()
-    .args(["--quiet", "upload", "--server", &server.address()])
-    .success()
-    .write("foo", "baz")
-    .arg("update")
-    .success()
-    .remove_file(".filepack/state.json")
-    .args(["upload", "--server", &server.address()])
-    .stderr(
-      "
-        uploading 1 of 1 file
-        updated package number 1
-      ",
-    )
-    .success();
-
-  server.terminate().success();
-}
-
-#[test]
-fn upload_rejects_ambiguous_number() {
-  let server = Test::new().serve().spawn();
-
-  let test = Test::new()
-    .write("foo", "bar")
-    .arg("create")
-    .success()
-    .args(["--quiet", "upload", "--server", &server.address()])
-    .success();
-
-  Test::new()
-    .write("foo", "baz")
-    .arg("create")
-    .success()
-    .args(["--quiet", "upload", "--server", &server.address()])
-    .success();
-
-  test
-    .args([
-      "--quiet",
-      "upload",
-      "--server",
-      &server.address(),
-      "--replace",
-      "--number",
-      "2",
-    ])
-    .success()
-    .remove_file(".filepack/state.json")
-    .args(["upload", "--server", &server.address()])
-    .stderr(
-      "error: server already has this revision as package numbers `1`, `2`, use `--number N` to \
-       select one\n",
-    )
-    .failure();
-
-  server.terminate().success();
-}
-
-#[test]
-fn upload_rejects_ambiguous_parent() {
-  let server = Test::new().serve().spawn();
-
-  let test = Test::new().write("foo", "bar").arg("create").success();
-
-  let parent = fingerprint(&test.path().join("manifest.filepack"))
-    .revision()
-    .hash();
-
-  let test = test
-    .args(["--quiet", "upload", "--server", &server.address()])
-    .success();
-
-  Test::new()
-    .write("foo", "baz")
-    .arg("create")
-    .success()
-    .args(["--quiet", "upload", "--server", &server.address()])
-    .success();
-
-  test
-    .args([
-      "--quiet",
-      "upload",
-      "--server",
-      &server.address(),
-      "--replace",
-      "--number",
-      "2",
-    ])
-    .success()
-    .write("foo", "qux")
-    .arg("update")
-    .success()
-    .remove_file(".filepack/state.json")
-    .args(["upload", "--server", &server.address()])
-    .stderr(&format!(
-      "error: parent revision {parent} is the head of packages `1`, `2` on `{}/`, use `--number N` \
-       to select one\n",
-      server.address(),
-    ))
-    .failure();
-
-  server.terminate().success();
-}
-
-#[test]
 fn upload_rejects_invalid_signature() {
   let test = Test::new()
     .keygen("master")
@@ -870,35 +842,6 @@ fn upload_rejects_invalid_signature() {
 }
 
 #[test]
-fn upload_rejects_parent_that_is_not_head() {
-  let server = Test::new().serve().spawn();
-
-  let test = Test::new().write("foo", "bar").arg("create").success();
-
-  let parent = fingerprint(&test.path().join("manifest.filepack"))
-    .revision()
-    .hash();
-
-  test
-    .args(["--quiet", "upload", "--server", &server.address()])
-    .success()
-    .args(["delete", "--server", &server.address(), "1"])
-    .success()
-    .write("foo", "baz")
-    .arg("update")
-    .success()
-    .remove_file(".filepack/state.json")
-    .args(["upload", "--server", &server.address()])
-    .stderr(&format!(
-      "error: parent revision {parent} is not the head of a package on `{}/`\n",
-      server.address(),
-    ))
-    .failure();
-
-  server.terminate().success();
-}
-
-#[test]
 fn upload_rejects_stale_state() {
   let server = Test::new().serve().spawn();
 
@@ -906,7 +849,13 @@ fn upload_rejects_stale_state() {
     .write("foo", "bar")
     .arg("create")
     .success()
-    .args(["upload", "--server", &server.address(), "manifest.filepack"])
+    .args([
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "manifest.filepack",
+    ])
     .stderr(
       "
         uploading 1 of 1 file
@@ -923,8 +872,15 @@ fn upload_rejects_stale_state() {
     .write("foo", "bar")
     .arg("create")
     .success()
-    .args(["upload", "--server", &server.address(), "manifest.filepack"])
-    .stderr("server already has this revision as package number 1\n")
+    .args([
+      "upload",
+      "--server",
+      &server.address(),
+      "--number",
+      "1",
+      "manifest.filepack",
+    ])
+    .stderr("package number 1 is up to date\n")
     .success()
     .write("foo", "baz")
     .arg("update")
@@ -974,15 +930,7 @@ fn upload_rejects_unpublished_parent() {
 
   add_parent(&path);
 
-  let stderr = format!(
-    "error: parent revision {parent} has not been uploaded to `{}/`\n",
-    server.address(),
-  );
-
   test
-    .args(["upload", "--server", &server.address()])
-    .stderr(&stderr)
-    .failure()
     .args([
       "upload",
       "--server",
@@ -991,7 +939,10 @@ fn upload_rejects_unpublished_parent() {
       "--number",
       "1",
     ])
-    .stderr(&stderr)
+    .stderr(&format!(
+      "error: parent revision {parent} has not been uploaded to `{}/`\n",
+      server.address(),
+    ))
     .failure();
 
   server.terminate().success();
@@ -1016,7 +967,13 @@ fn upload_replaces_package() {
   let old = fingerprint(&test.path().join("manifest.filepack"));
 
   let test = test
-    .args(["upload", "--server", &server.address(), "manifest.filepack"])
+    .args([
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "manifest.filepack",
+    ])
     .stderr(
       "
         uploading 1 of 1 file
@@ -1091,7 +1048,7 @@ fn upload_reports_lagging_servers() {
       })
       .unwrap(),
     )
-    .args(["upload", "--server", &server.address()])
+    .args(["upload", "--server", &server.address(), "--new"])
     .stderr(&format!(
       "
         uploading 1 of 1 file
@@ -1099,6 +1056,38 @@ fn upload_reports_lagging_servers() {
         warning: revision {revision} has not yet been uploaded to `baz`
       "
     ))
+    .success();
+
+  server.terminate().success();
+}
+
+#[test]
+fn upload_requires_number() {
+  let server = Test::new().serve().spawn();
+
+  Test::new()
+    .write("foo", "bar")
+    .arg("create")
+    .success()
+    .args(["--quiet", "upload", "--server", &server.address(), "--new"])
+    .success()
+    .write("foo", "baz")
+    .arg("update")
+    .success()
+    .remove_file(".filepack/state.json")
+    .args(["upload", "--server", &server.address()])
+    .stderr(
+      "error: no package number to update, use `--new` to assign a new package number or `--number \
+       N` to update an existing package number\n",
+    )
+    .failure()
+    .args(["upload", "--server", &server.address(), "--number", "1"])
+    .stderr(
+      "
+        uploading 1 of 1 file
+        updated package number 1
+      ",
+    )
     .success();
 
   server.terminate().success();
@@ -1115,7 +1104,13 @@ fn upload_updates_implicitly() {
     .hash();
 
   let test = test
-    .args(["upload", "--server", &server.address(), "manifest.filepack"])
+    .args([
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "manifest.filepack",
+    ])
     .stderr(
       "
         uploading 1 of 1 file
@@ -1169,7 +1164,13 @@ fn upload_updates_package() {
   let old = fingerprint(&test.path().join("manifest.filepack"));
 
   let test = test
-    .args(["upload", "--server", &server.address(), "manifest.filepack"])
+    .args([
+      "upload",
+      "--server",
+      &server.address(),
+      "--new",
+      "manifest.filepack",
+    ])
     .stderr(
       "
         uploading 1 of 1 file
@@ -1233,7 +1234,7 @@ fn upload_uploads_signatures() {
     .write("foo/bar", "baz")
     .args(["create", "--sign", "foo"])
     .success()
-    .args(["upload", "--server", &server.address(), "foo"])
+    .args(["upload", "--server", &server.address(), "--new", "foo"])
     .stderr(
       "
         uploading 1 of 1 file
@@ -1249,18 +1250,6 @@ fn upload_uploads_signatures() {
     .stderr(
       "
         package number 1 is up to date
-        uploaded 1 signature
-      ",
-    )
-    .success()
-    .keygen("baz")
-    .args(["sign", "--key", "baz", "foo"])
-    .success()
-    .remove_file("foo/.filepack/state.json")
-    .args(["upload", "--server", &server.address(), "foo"])
-    .stderr(
-      "
-        server already has this revision as package number 1
         uploaded 1 signature
       ",
     )

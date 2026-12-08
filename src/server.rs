@@ -6,8 +6,8 @@ use {
   },
   super::*,
   redb::{
-    Database, MultimapTableDefinition, ReadOnlyTable, ReadableDatabase, ReadableMultimapTable,
-    ReadableTable, ReadableTableMetadata, TableDefinition,
+    Database, MultimapTableDefinition, ReadOnlyTable, ReadableDatabase, ReadableTable,
+    ReadableTableMetadata, TableDefinition,
   },
   templates::{HistoryHtml, KeyHtml, PackageHtml, PackageTextHtml},
 };
@@ -1434,23 +1434,13 @@ impl Server {
             });
           }
 
-          let existing = heads
-            .get(&revision_hash)?
-            .next()
-            .transpose()?
-            .map(|number| number.value());
-
-          if let Some(number) = existing {
-            number
-          } else {
-            let mut metadata = tx.open_table(METADATA)?;
-            let number = metadata.get(DatabaseMetadata::Number)?.unwrap().value();
-            metadata.insert(DatabaseMetadata::Number, &(number + 1))?;
-            revisions.insert(&revision_hash, &())?;
-            heads.insert(&revision_hash, &number)?;
-            numbers.insert(&number, &revision_hash)?;
-            number
-          }
+          let mut metadata = tx.open_table(METADATA)?;
+          let number = metadata.get(DatabaseMetadata::Number)?.unwrap().value();
+          metadata.insert(DatabaseMetadata::Number, &(number + 1))?;
+          revisions.insert(&revision_hash, &())?;
+          heads.insert(&revision_hash, &number)?;
+          numbers.insert(&number, &revision_hash)?;
+          number
         }
         api::revision::post::Mode::Replace { number } => {
           let head = numbers
