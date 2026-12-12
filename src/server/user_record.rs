@@ -9,8 +9,11 @@ pub(crate) struct UserRecord {
   /// Label of the invite redeemed to create the account.
   #[n(2)]
   pub(crate) invite: Line,
-  /// Username.
+  /// Public key.
   #[n(3)]
+  pub(crate) key: Option<PublicKey>,
+  /// Username.
+  #[n(4)]
   pub(crate) username: Username,
 }
 
@@ -23,6 +26,7 @@ mod tests {
     assert_encoding(UserRecord {
       handle: Hash::bytes(b"baz"),
       invite: "foo".parse().unwrap(),
+      key: Some(PublicKey::EXAMPLE.parse().unwrap()),
       username: "bar".parse().unwrap(),
     });
   }

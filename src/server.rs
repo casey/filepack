@@ -9,12 +9,12 @@ use {
     Database, MultimapTableDefinition, ReadOnlyTable, ReadableDatabase, ReadableTable,
     ReadableTableMetadata, TableDefinition,
   },
-  templates::{HistoryHtml, KeyHtml, PackageHtml, PackageTextHtml},
+  templates::{AccountHtml, HistoryHtml, KeyHtml, PackageHtml, PackageTextHtml},
 };
 
 pub(crate) use self::{
-  media_item_resource::MediaItemResource, mount::Mount, principal::Principal, resolved::Resolved,
-  resource::Resource, user::User,
+  login::Login, media_item_resource::MediaItemResource, mount::Mount, principal::Principal,
+  resolved::Resolved, resource::Resource, user::User,
 };
 
 macro_rules! multimap_table {
@@ -32,6 +32,7 @@ macro_rules! table {
 mod database_metadata;
 mod deco_value;
 mod invite_record;
+mod login;
 mod media_item_resource;
 mod mount;
 mod mount_error;
@@ -46,6 +47,7 @@ mod user_record;
 
 table! { DIRECTORIES, "directories", Hash, () }
 table! { INVITES, "invites", Hash, DecoValue<InviteRecord> }
+table! { KEYS, "keys", PublicKeyBytes, User }
 table! { METADATA, "metadata", DatabaseMetadata, u64 }
 table! { NUMBERS, "numbers", u64, DecoValue<NumberRecord> }
 table! { PACKAGES, "packages", Fingerprint, () }
@@ -58,7 +60,7 @@ table! { USERS, "users", User, DecoValue<UserRecord> }
 
 multimap_table! { HEADS, "heads", RevisionHash, u64 }
 
-const SCHEMA_VERSION: u64 = 17;
+const SCHEMA_VERSION: u64 = 18;
 
 pub(crate) struct Server {
   challenges: Mutex<VecDeque<(passkey::Challenge, Instant)>>,
@@ -70,6 +72,21 @@ pub(crate) struct Server {
 }
 
 impl Server {
+  pub(crate) fn account(&self, user: User) -> ServerResult<AccountHtml> {
+    let record = self
+      .database
+      .begin_read()?
+      .open_table(USERS)?
+      .get(user)?
+      .context(server_error::UserNotFound)?
+      .value();
+
+    Ok(AccountHtml {
+      key: record.key,
+      username: record.username,
+    })
+  }
+
   pub(crate) fn artwork(
     &self,
     fingerprint: Fingerprint,
@@ -557,7 +574,10 @@ impl Server {
       revisions.insert(revision);
     }
 
-    ensure!(!revisions.is_empty(), server_error::KeyNotFound { key });
+    ensure!(
+      !revisions.is_empty(),
+      server_error::PublicKeyNotFound { key }
+    );
 
     Ok(KeyHtml {
       key,
@@ -1128,6 +1148,7 @@ impl Server {
         UserRecord {
           handle: invite.hash(),
           invite: record.label,
+          key: None,
           username: username.clone(),
         },
       )?;
@@ -1234,6 +1255,58 @@ impl Server {
     Ok(self.read_revision(revision)?.package)
   }
 
+  pub(crate) fn session(&self, session: Session) -> ServerResult<Option<Login>> {
+    let tx = self.database.begin_read()?;
+
+    let Some(user) = tx.open_table(SESSIONS)?.get(&session.hash())? else {
+      return Ok(None);
+    };
+
+    let user = user.value();
+
+    let record = tx.open_table(USERS)?.get(user)?.unwrap().value();
+
+    Ok(Some(Login {
+      session,
+      user,
+      username: record.username,
+    }))
+  }
+
+  pub(crate) fn set_key(&self, user: User, key: PublicKey) -> ServerResult {
+    let tx = self.database.begin_write()?;
+
+    {
+      let mut users = tx.open_table(USERS)?;
+
+      let mut record = users
+        .get(user)?
+        .context(server_error::UserNotFound)?
+        .value();
+
+      let mut keys = tx.open_table(KEYS)?;
+
+      if let Some(key) = record.key {
+        keys.remove(&key.to_bytes())?;
+      }
+
+      ensure!(
+        keys.get(&key.to_bytes())?.is_none(),
+        server_error::PublicKeyTaken { key },
+      );
+
+      keys.insert(&key.to_bytes(), user)?;
+
+      record.key = Some(key);
+
+      users.insert(user, record)?;
+    }
+
+    tx.commit()?;
+
+    Ok(())
+  }
+
   fn signatures(
     signatures: &ReadOnlyTable<(RevisionHash, PublicKeyBytes), Hash>,
     revision: RevisionHash,
@@ -1252,18 +1325,6 @@ impl Server {
     let hash = self.verified_package_file(fingerprint, path)?;
     let bytes = self.read_file(hash)?;
     String::from_utf8(bytes).context(server_error::PackageTextCorrupt { fingerprint, path })
-  }
-
-  pub(crate) fn username(&self, session: Session) -> ServerResult<Option<Username>> {
-    let tx = self.database.begin_read()?;
-
-    let Some(user) = tx.open_table(SESSIONS)?.get(&session.hash())? else {
-      return Ok(None);
-    };
-
-    let record = tx.open_table(USERS)?.get(user.value())?.unwrap().value();
-
-    Ok(Some(record.username))
   }
 
   fn verified_package_file(
@@ -1590,6 +1651,7 @@ impl Server {
         tx.open_table(DIRECTORIES)?;
         tx.open_multimap_table(HEADS)?;
         tx.open_table(INVITES)?;
+        tx.open_table(KEYS)?;
         tx.open_table(NUMBERS)?;
         tx.open_table(PACKAGES)?;
         tx.open_table(PASSKEYS)?;
@@ -1701,6 +1763,18 @@ impl Server {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn account_rejects_missing_user() {
+    let (_tempdir, data_dir) = tempdir();
+
+    let server = Server::with_data_dir(&data_dir, false).unwrap();
+
+    assert_matches!(
+      server.account(User(1)).err(),
+      Some(ServerError::UserNotFound),
+    );
+  }
 
   #[test]
   fn create_challenge_prunes_expired_challenges() {
@@ -2035,6 +2109,7 @@ mod tests {
           UserRecord {
             handle: invite_a.hash(),
             invite: "foo".parse().unwrap(),
+            key: None,
             username: "bar".parse().unwrap(),
           },
         ),
@@ -2043,6 +2118,7 @@ mod tests {
           UserRecord {
             handle: invite_b.hash(),
             invite: "baz".parse().unwrap(),
+            key: None,
             username: "qux".parse().unwrap(),
           },
         ),
@@ -2063,6 +2139,18 @@ mod tests {
         &"baz".parse().unwrap(),
       ),
       Err(ServerError::InviteNotFound),
+    );
+  }
+
+  #[test]
+  fn set_key_rejects_missing_user() {
+    let (_tempdir, data_dir) = tempdir();
+
+    let server = Server::with_data_dir(&data_dir, false).unwrap();
+
+    assert_matches!(
+      server.set_key(User(1), PublicKey::EXAMPLE.parse().unwrap()),
+      Err(ServerError::UserNotFound),
     );
   }
 }

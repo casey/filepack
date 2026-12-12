@@ -16,6 +16,8 @@ pub(crate) struct Route {
 impl Route {
   pub(crate) fn all(registry: &mut deco::Registry) -> Vec<Self> {
     vec![
+      account_route(registry),
+      account_key_route(registry),
       api_create_invite_route(registry),
       api_delete_number_route(registry),
       api_file_route(registry),
@@ -71,6 +73,30 @@ impl Route {
       static_asset_route(registry),
     ]
   }
+}
+
+/// Account page.
+#[route(GET, "/account")]
+pub(crate) async fn account(
+  login: Login,
+  context: PageContext,
+  server: ServerExtension,
+) -> PageResult<AccountHtml> {
+  block_in_place(|| Ok(server.account(login.user)?.page(context)))
+}
+
+/// Form to set an account's public key.
+#[route(POST, "/account/key")]
+pub(crate) async fn account_key(
+  _: Public,
+  login: Login,
+  server: ServerExtension,
+  form: FormRequest<AccountKeyForm>,
+) -> Result<Redirect, PageError> {
+  block_in_place(|| {
+    server.set_key(login.user, form.key)?;
+    Ok(Redirect::to("/account"))
+  })
 }
 
 /// Create invite.

@@ -84,6 +84,7 @@ input {
   border: 1px solid var(--border);
   color: var(--text);
   font: inherit;
+  max-width: 100%;
   padding: var(--space-half) var(--space-2);
 }
 
@@ -94,7 +95,7 @@ body {
   min-height: 100dvh;
 }
 
-code, kbd, pre {
+code, kbd, pre, .monospace {
   font-family: ui-monospace, Menlo, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
 }
 

@@ -262,6 +262,7 @@ mod tests {
               </div>
               <form action=/logout id=account method=post popover>
                 <span><svg aria-hidden=true><use href=/static/icons.svg#person-fill></use></svg> baz</span>
+                <a href=/account>Account</a>
                 <button><svg aria-hidden=true><use href=/static/icons.svg#logout></use></svg> Log out</button>
               </form>
             </body>

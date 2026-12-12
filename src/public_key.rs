@@ -52,6 +52,10 @@ impl PublicKey {
     Ok(public_key)
   }
 
+  pub(crate) fn pattern() -> &'static str {
+    re::pattern(&re::PUBLIC_KEY)
+  }
+
   pub(crate) fn to_bytes(self) -> PublicKeyBytes {
     self.0.to_bytes()
   }
@@ -192,6 +196,14 @@ mod tests {
   fn parse() {
     let key = PrivateKey::generate().public_key();
     assert_eq!(key.to_string().parse::<PublicKey>().unwrap(), key);
+  }
+
+  #[test]
+  fn pattern() {
+    let pattern = PublicKey::pattern().parse::<Regex>().unwrap();
+    assert!(pattern.is_match(PublicKey::EXAMPLE));
+    assert!(!pattern.is_match(&PublicKey::EXAMPLE[1..]));
+    assert!(!pattern.is_match(&PublicKey::EXAMPLE.to_uppercase()));
   }
 
   #[test]

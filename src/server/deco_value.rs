@@ -49,6 +49,7 @@ mod tests {
     let value = UserRecord {
       handle: Hash::bytes(b"baz"),
       invite: "foo".parse().unwrap(),
+      key: None,
       username: "bar".parse().unwrap(),
     };
 

@@ -10,7 +10,7 @@ impl FromStr for KeyIdentifier {
   type Err = KeyIdentifierError;
 
   fn from_str(name: &str) -> Result<Self, Self::Err> {
-    if re::PUBLIC_KEY.is_match(name) {
+    if re::PUBLIC_KEY_PREFIX.is_match(name) {
       return Ok(Self::Literal(name.parse()?));
     }
 

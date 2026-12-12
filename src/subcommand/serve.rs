@@ -1,8 +1,8 @@
 use {
   self::{
-    authenticated::Authenticated, deco_request::DecoRequest, deco_response::DecoResponse,
-    error_chain::ErrorChain, form_request::FormRequest, host_port::HostPort,
-    json_response::JsonResponse, logged_out::LoggedOut, login_form::LoginForm,
+    account_key_form::AccountKeyForm, authenticated::Authenticated, deco_request::DecoRequest,
+    deco_response::DecoResponse, error_chain::ErrorChain, form_request::FormRequest,
+    host_port::HostPort, json_response::JsonResponse, logged_out::LoggedOut, login_form::LoginForm,
     logout_redirect::LogoutRedirect, packages_query::PackagesQuery, page_error::PageError,
     public::Public, public_routes::PublicRoutes, read_config::ReadConfig,
     redirect_config::RedirectConfig, redirect_destination::RedirectDestination,
@@ -26,17 +26,18 @@ use {
     AcmeConfig, EventOk, acme::LETS_ENCRYPT_PRODUCTION_DIRECTORY, axum::AxumAcceptor,
     caches::DirCache,
   },
-  server::{MediaItemResource, Mount, Principal, Resolved, Resource},
+  server::{Login, MediaItemResource, Mount, Principal, Resolved, Resource},
   templates::{
-    DirectoryHtml, ErrorHtml, FilesHtml, HistoryHtml, HomeHtml, ItemHtml, KeyHtml, LoginHtml,
-    MediaHtml, PackageHtml, PackageTextHtml, PackagesHtml, RegisterHtml,
+    AccountHtml, DirectoryHtml, ErrorHtml, FilesHtml, HistoryHtml, HomeHtml, ItemHtml, KeyHtml,
+    LoginHtml, MediaHtml, PackageHtml, PackageTextHtml, PackagesHtml, RegisterHtml,
   },
   tokio::{net::TcpListener, runtime, task::block_in_place},
   tower_http::set_header::SetResponseHeaderLayer,
 };
 
-pub(crate) use self::{login::Login, server_config::ServerConfig};
+pub(crate) use self::server_config::ServerConfig;
 
+mod account_key_form;
 mod authenticated;
 mod deco_request;
 mod deco_response;
@@ -45,7 +46,6 @@ mod form_request;
 mod host_port;
 mod json_response;
 mod logged_out;
-mod login;
 mod login_form;
 mod logout_redirect;
 mod packages_query;
@@ -890,9 +890,9 @@ impl Serve {
       .headers()
       .typed_get::<headers::Cookie>()
       .and_then(|cookie| cookie.get(Session::COOKIE)?.parse::<Session>().ok())
-      && let Some(username) = block_in_place(|| server.username(session))?
+      && let Some(login) = block_in_place(|| server.session(session))?
     {
-      request.extensions_mut().insert(Login { session, username });
+      request.extensions_mut().insert(login);
     }
 
     Ok(next.run(request).await)
