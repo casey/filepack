@@ -74,6 +74,7 @@
 %% if let Some(username) = &self.context.username {
     <form action=/logout id=account method=post popover>
       <span>{{ Trusted(Icon::PersonFill) }} {{ username }}</span>
+      <a href=/account>Account</a>
       <button>{{ Trusted(Icon::Logout) }} Log out</button>
     </form>
 %% }

@@ -548,6 +548,109 @@ impl TestServerBuilder {
 }
 
 #[test]
+fn account_key_sets_key() {
+  let server = TestServer::builder()
+    .read_config(ReadConfig::Private {
+      domain: "filepack.example".parse().unwrap(),
+      key: PrivateKey::generate().public_key(),
+    })
+    .build();
+
+  let session = server.register(&passkey::Authenticator::new(b"foo"), "bar");
+
+  let cookie = format!("{}={session}", Session::COOKIE);
+
+  server
+    .post("/account/key")
+    .header(header::COOKIE, &cookie)
+    .form(&[("key", PublicKey::EXAMPLE)])
+    .status(StatusCode::SEE_OTHER)
+    .assert_header(header::LOCATION, "/account")
+    .send();
+
+  server
+    .get("/account")
+    .header(header::COOKIE, &cookie)
+    .assert_response(
+      AccountHtml {
+        key: Some(PublicKey::EXAMPLE.parse().unwrap()),
+        username: "bar".parse().unwrap(),
+      }
+      .page(PageContext {
+        base: None,
+        username: Some("bar".parse().unwrap()),
+        users: true,
+      }),
+    )
+    .send();
+}
+
+#[test]
+fn account_key_taken() {
+  let server = TestServer::new();
+
+  let a = format!(
+    "{}={}",
+    Session::COOKIE,
+    server.register(&passkey::Authenticator::new(b"foo"), "bar"),
+  );
+
+  let b = format!(
+    "{}={}",
+    Session::COOKIE,
+    server.register(&passkey::Authenticator::new(b"baz"), "qux"),
+  );
+
+  server
+    .post("/account/key")
+    .header(header::COOKIE, &a)
+    .form(&[("key", PublicKey::EXAMPLE)])
+    .status(StatusCode::SEE_OTHER)
+    .assert_header(header::LOCATION, "/account")
+    .send();
+
+  server
+    .post("/account/key")
+    .header(header::COOKIE, &b)
+    .form(&[("key", PublicKey::EXAMPLE)])
+    .assert_error(
+      StatusCode::CONFLICT,
+      ServerError::PublicKeyTaken {
+        key: PublicKey::EXAMPLE.parse().unwrap(),
+      },
+    )
+    .send();
+
+  server
+    .post("/account/key")
+    .header(header::COOKIE, &a)
+    .form(&[(
+      "key",
+      PrivateKey::generate().public_key().to_string().as_str(),
+    )])
+    .status(StatusCode::SEE_OTHER)
+    .assert_header(header::LOCATION, "/account")
+    .send();
+
+  server
+    .post("/account/key")
+    .header(header::COOKIE, &b)
+    .form(&[("key", PublicKey::EXAMPLE)])
+    .status(StatusCode::SEE_OTHER)
+    .assert_header(header::LOCATION, "/account")
+    .send();
+}
+
+#[test]
+fn account_redirects_to_login() {
+  TestServer::new()
+    .get("/account")
+    .status(StatusCode::SEE_OTHER)
+    .assert_header(header::LOCATION, "/login")
+    .send();
+}
+
+#[test]
 fn admin_key_conflicts_with_unrestricted_writes() {
   assert_argument_conflict::<Serve>(
     &[
@@ -2068,7 +2171,10 @@ fn get_key_not_found() {
 
   TestServer::new()
     .get(format!("/key/{key}"))
-    .assert_error(StatusCode::NOT_FOUND, ServerError::KeyNotFound { key })
+    .assert_error(
+      StatusCode::NOT_FOUND,
+      ServerError::PublicKeyNotFound { key },
+    )
     .send();
 }
 
@@ -2861,7 +2967,7 @@ fn logout() {
       .assert_header(header::SET_COOKIE, Session::expire())
       .send();
 
-    assert_eq!(server.server.username(session).unwrap(), None);
+    assert!(server.server.session(session).unwrap().is_none());
   }
 }
 

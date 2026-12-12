@@ -101,8 +101,6 @@ pub(crate) enum ServerError {
   InviteNotFound,
   #[snafu(display("{source}"))]
   InviteParse { source: HexError },
-  #[snafu(display("key {key} not found"))]
-  KeyNotFound { key: PublicKey },
   #[snafu(display("package {fingerprint} license text {index} not found"))]
   LicenseTextNotFound {
     fingerprint: Fingerprint,
@@ -208,8 +206,12 @@ pub(crate) enum ServerError {
     fingerprint: Fingerprint,
     index: Ordinal,
   },
+  #[snafu(display("public key {key} not found"))]
+  PublicKeyNotFound { key: PublicKey },
   #[snafu(display("{source}"))]
   PublicKeyParse { source: HexError },
+  #[snafu(display("public key {key} has already been registered by another user"))]
+  PublicKeyTaken { key: PublicKey },
   #[snafu(display("package {fingerprint} readme not found"))]
   ReadmeNotFound { fingerprint: Fingerprint },
   #[snafu(display(
@@ -276,6 +278,8 @@ pub(crate) enum ServerError {
   UploadBodyRead { hash: Hash, source: axum::Error },
   #[snafu(display("expected upload with hash {expected} but got {actual}"))]
   UploadHashMismatch { actual: Hash, expected: Hash },
+  #[snafu(display("user not found"))]
+  UserNotFound,
   #[snafu(display("username `{username}` is taken"))]
   UsernameTaken { username: Username },
   #[snafu(display(
@@ -349,7 +353,6 @@ impl ServerError {
       | Self::DirectoryNotFound { .. }
       | Self::FileNotFound { .. }
       | Self::InviteNotFound
-      | Self::KeyNotFound { .. }
       | Self::LicenseTextNotFound { .. }
       | Self::MediaItemDoesNotExist { .. }
       | Self::MediaType { .. }
@@ -363,12 +366,15 @@ impl ServerError {
       | Self::PageNotFound
       | Self::PasskeyNotFound
       | Self::PlaceholderNotFound { .. }
+      | Self::PublicKeyNotFound { .. }
       | Self::ReadmeNotFound { .. }
       | Self::RevisionNotFound { .. }
-      | Self::SignatureNotFound => StatusCode::NOT_FOUND,
+      | Self::SignatureNotFound
+      | Self::UserNotFound => StatusCode::NOT_FOUND,
       Self::HostNotAllowed { .. } => StatusCode::MISDIRECTED_REQUEST,
       Self::InviteLabelConflict { .. }
       | Self::PasskeyConflict
+      | Self::PublicKeyTaken { .. }
       | Self::RevisionConflict { .. }
       | Self::UsernameTaken { .. } => StatusCode::CONFLICT,
       Self::CrossOriginRequest

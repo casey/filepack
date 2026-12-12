@@ -23,7 +23,7 @@ impl FromStr for KeyName {
   type Err = KeyIdentifierError;
 
   fn from_str(name: &str) -> Result<Self, Self::Err> {
-    if re::PUBLIC_KEY.is_match(name) || !re::KEY_NAME.is_match(name) || name.len() > 128 {
+    if re::PUBLIC_KEY_PREFIX.is_match(name) || !re::KEY_NAME.is_match(name) || name.len() > 128 {
       return Err(KeyIdentifierError::Name { name: name.into() });
     }
 
