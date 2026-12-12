@@ -19,7 +19,7 @@ ExecStart=/usr/local/bin/filepack \
   --domain filepack.com \
   --http \
   --https \
-  --mount 0:book \
+  --mount 1:book \
   --redirect www.filepack.com \
   --redirect-http-to-https
 Group=filepack
