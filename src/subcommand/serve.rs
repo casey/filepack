@@ -1,13 +1,14 @@
 use {
   self::{
-    account_key_form::AccountKeyForm, authenticated::Authenticated, deco_request::DecoRequest,
-    deco_response::DecoResponse, error_chain::ErrorChain, form_request::FormRequest,
-    host_port::HostPort, json_response::JsonResponse, logged_out::LoggedOut, login_form::LoginForm,
-    logout_redirect::LogoutRedirect, packages_query::PackagesQuery, page_error::PageError,
-    public::Public, public_routes::PublicRoutes, read_config::ReadConfig,
-    redirect_config::RedirectConfig, redirect_destination::RedirectDestination,
-    register_form::RegisterForm, scheme::Scheme, secure::Secure, session_redirect::SessionRedirect,
-    spawn_config::SpawnConfig, static_asset::StaticAsset, write_config::WriteConfig,
+    account_key_form::AccountKeyForm, admin::Admin, authenticated::Authenticated,
+    deco_request::DecoRequest, deco_response::DecoResponse, error_chain::ErrorChain,
+    form_request::FormRequest, host_port::HostPort, json_response::JsonResponse,
+    logged_out::LoggedOut, login_form::LoginForm, logout_redirect::LogoutRedirect,
+    packages_query::PackagesQuery, page_error::PageError, public::Public,
+    public_routes::PublicRoutes, read_config::ReadConfig, redirect_config::RedirectConfig,
+    redirect_destination::RedirectDestination, register_form::RegisterForm, scheme::Scheme,
+    secure::Secure, session_redirect::SessionRedirect, spawn_config::SpawnConfig,
+    static_asset::StaticAsset, write_config::WriteConfig,
   },
   super::*,
   axum::{
@@ -38,6 +39,7 @@ use {
 pub(crate) use self::server_config::ServerConfig;
 
 mod account_key_form;
+mod admin;
 mod authenticated;
 mod deco_request;
 mod deco_response;
@@ -279,7 +281,9 @@ impl Serve {
       return Ok(());
     }
 
-    Authenticated::verify(parts, domain, key).await
+    Authenticated::principal(parts, domain, key).await?;
+
+    Ok(())
   }
 
   fn canonical(&self) -> &Domain {

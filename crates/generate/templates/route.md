@@ -8,6 +8,7 @@
 | property | value |
 |----------|-------|
 | write access required | {{ endpoint.authenticated }} |
+| admin access required | {{ endpoint.admin }} |
 | public on private servers | {{ endpoint.public }} |
 | HTTPS or localhost required | {{ endpoint.secure }} |
 | range requests supported | {{ endpoint.range }} |

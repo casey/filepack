@@ -102,7 +102,7 @@ pub(crate) async fn account_key(
 /// Create invite.
 #[route(POST, "/api/invite")]
 pub(crate) async fn api_create_invite(
-  _: Authenticated,
+  _: Admin,
   _: Secure<ServerError>,
   server: ServerExtension,
   DecoRequest(request): DecoRequest<api::invite::Request, { MIB }>,
@@ -142,7 +142,7 @@ pub(crate) async fn api_file(
 /// by package number or mount.
 #[route(POST, "/api/gc")]
 pub(crate) async fn api_gc(
-  _: Authenticated,
+  _: Admin,
   server: ServerExtension,
   server_config: ServerConfigExtension,
 ) -> ServerResult<DecoResponse<api::gc::Response>> {
@@ -1003,6 +1003,9 @@ mod tests {
   #[test]
   fn endpoint() {
     let mut schemas = BTreeMap::new();
+
+    assert!(api_gc_route(&mut schemas).endpoint.admin);
+    assert!(!api_upload_file_route(&mut schemas).endpoint.admin);
 
     assert!(api_gc_route(&mut schemas).endpoint.authenticated);
     assert!(!api_file_route(&mut schemas).endpoint.authenticated);

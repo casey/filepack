@@ -1327,6 +1327,17 @@ impl Server {
     String::from_utf8(bytes).context(server_error::PackageTextCorrupt { fingerprint, path })
   }
 
+  pub(crate) fn user(&self, key: PublicKey) -> ServerResult<Option<User>> {
+    Ok(
+      self
+        .database
+        .begin_read()?
+        .open_table(KEYS)?
+        .get(&key.to_bytes())?
+        .map(|user| user.value()),
+    )
+  }
+
   fn verified_package_file(
     &self,
     fingerprint: Fingerprint,
