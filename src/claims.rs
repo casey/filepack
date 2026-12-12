@@ -4,7 +4,6 @@ const LEEWAY: u64 = 30;
 const TTL: u64 = 60;
 
 pub(crate) struct Policy<'a> {
-  admin: PublicKey,
   domain: &'a Domain,
   method: &'a Method,
   now: u64,
@@ -48,17 +47,15 @@ impl Claims {
   }
 
   pub(crate) fn verify(
-    admin: PublicKey,
     domain: &Domain,
     method: &Method,
     now: u64,
     path: &str,
     token: &str,
-  ) -> Result<(), TokenError> {
+  ) -> Result<PublicKey, TokenError> {
     let signature = token.parse::<Token>().context(token_error::Token)?;
 
     let policy = Policy {
-      admin,
       domain,
       method,
       now,
@@ -67,7 +64,7 @@ impl Claims {
 
     signature.verify(policy)?;
 
-    Ok(())
+    Ok(signature.public_key())
   }
 }
 
@@ -86,12 +83,7 @@ impl Message for Claims {
   type Error = TokenError;
   type Policy<'a> = Policy<'a>;
 
-  fn check(&self, signer: PublicKey, policy: Policy) -> Result<(), TokenError> {
-    ensure! {
-      signer == policy.admin,
-      token_error::Signer { signer },
-    }
-
+  fn check(&self, _signer: PublicKey, policy: Policy) -> Result<(), TokenError> {
     ensure! {
       self.domain == policy.domain.as_str(),
       token_error::Domain { domain: &self.domain },
@@ -149,11 +141,10 @@ mod tests {
 
   #[test]
   fn expired() {
-    let admin = PrivateKey::generate();
-    let token = mint(&admin, 1000);
-    verify(&admin, 1090, &token).unwrap();
+    let token = mint(&PrivateKey::generate(), 1000);
+    verify(1090, &token).unwrap();
     assert_matches!(
-      verify(&admin, 1091, &token).unwrap_err(),
+      verify(1091, &token).unwrap_err(),
       TokenError::Expired {
         expiry: 1090,
         now: 1091,
@@ -175,11 +166,10 @@ mod tests {
 
   #[test]
   fn pending() {
-    let admin = PrivateKey::generate();
-    let token = mint(&admin, 1000);
-    verify(&admin, 970, &token).unwrap();
+    let token = mint(&PrivateKey::generate(), 1000);
+    verify(970, &token).unwrap();
     assert_matches!(
-      verify(&admin, 969, &token).unwrap_err(),
+      verify(969, &token).unwrap_err(),
       TokenError::Pending {
         now: 969,
         start: 970,
@@ -189,10 +179,18 @@ mod tests {
   }
 
   #[test]
+  fn signer() {
+    let private_key = PrivateKey::generate();
+    assert_eq!(
+      verify(1000, &mint(&private_key, 1000)).unwrap(),
+      private_key.public_key(),
+    );
+  }
+
+  #[test]
   fn tampered_claims() {
     let public_key = PublicKey::EXAMPLE.parse::<PublicKey>().unwrap();
     Claims::verify(
-      public_key,
       &"filepack.com".parse().unwrap(),
       &Method::POST,
       0,
@@ -203,7 +201,6 @@ mod tests {
     let token = Token::EXAMPLE.replacen("66696c657061636b2e636f6d", "66696c657061636b2e636f6e", 1);
     assert_matches!(
       Claims::verify(
-        public_key,
         &"filepack.con".parse().unwrap(),
         &Method::POST,
         0,
@@ -253,9 +250,7 @@ mod tests {
       }
     }
 
-    let admin = PrivateKey::generate();
-
-    let token = admin
+    let token = PrivateKey::generate()
       .sign(Extra {
         domain: DOMAIN.into(),
         method: METHOD.as_str().into(),
@@ -266,7 +261,7 @@ mod tests {
       .to_string();
 
     assert_matches!(
-      verify(&admin, 0, &token).unwrap_err(),
+      verify(0, &token).unwrap_err(),
       TokenError::Token {
         source: HexError::Decode {
           source: DecodeError::Unknown {
@@ -279,52 +274,31 @@ mod tests {
     );
   }
 
-  fn verify(admin: &PrivateKey, now: u64, token: &str) -> Result<(), TokenError> {
-    Claims::verify(
-      admin.public_key(),
-      &DOMAIN.parse().unwrap(),
-      &METHOD,
-      now,
-      PATH,
-      token,
-    )
+  fn verify(now: u64, token: &str) -> Result<PublicKey, TokenError> {
+    Claims::verify(&DOMAIN.parse().unwrap(), &METHOD, now, PATH, token)
   }
 
   #[test]
   fn wrong_domain() {
-    let admin = PrivateKey::generate();
-    let token = Claims::sign(&admin, "bar", &METHOD, PATH).unwrap();
-    let error = verify(&admin, now().unwrap(), &token).unwrap_err();
+    let token = Claims::sign(&PrivateKey::generate(), "bar", &METHOD, PATH).unwrap();
+    let error = verify(now().unwrap(), &token).unwrap_err();
     assert_matches!(error, TokenError::Domain { ref domain } if domain == "bar");
     assert_eq!(error.to_string(), "token has incorrect domain `bar`");
   }
 
   #[test]
   fn wrong_method() {
-    let admin = PrivateKey::generate();
-    let token = Claims::sign(&admin, DOMAIN, &Method::POST, PATH).unwrap();
-    let error = verify(&admin, now().unwrap(), &token).unwrap_err();
+    let token = Claims::sign(&PrivateKey::generate(), DOMAIN, &Method::POST, PATH).unwrap();
+    let error = verify(now().unwrap(), &token).unwrap_err();
     assert_matches!(error, TokenError::Method { ref method } if method == "POST");
     assert_eq!(error.to_string(), "token has incorrect method `POST`");
   }
 
   #[test]
   fn wrong_path() {
-    let admin = PrivateKey::generate();
-    let token = Claims::sign(&admin, DOMAIN, &METHOD, "baz?qux").unwrap();
-    let error = verify(&admin, now().unwrap(), &token).unwrap_err();
+    let token = Claims::sign(&PrivateKey::generate(), DOMAIN, &METHOD, "baz?qux").unwrap();
+    let error = verify(now().unwrap(), &token).unwrap_err();
     assert_matches!(error, TokenError::Path { ref path } if path == "baz?qux");
     assert_eq!(error.to_string(), "token has incorrect path `baz?qux`");
-  }
-
-  #[test]
-  fn wrong_signer() {
-    let admin = PrivateKey::generate();
-    let other = PrivateKey::generate();
-    let token = mint(&other, 1000);
-    assert_matches!(
-      verify(&admin, 0, &token).unwrap_err(),
-      TokenError::Signer { signer } if signer == other.public_key(),
-    );
   }
 }

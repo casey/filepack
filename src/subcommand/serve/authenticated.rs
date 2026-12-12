@@ -22,7 +22,11 @@ impl Deref for Authenticated {
 }
 
 impl Authenticated {
-  pub(crate) async fn verify(parts: &mut Parts, domain: &Domain, key: PublicKey) -> ServerResult {
+  pub(crate) async fn principal(
+    parts: &mut Parts,
+    domain: &Domain,
+    admin: PublicKey,
+  ) -> ServerResult<Principal> {
     let TypedHeader(Authorization(bearer)) = parts
       .extract::<TypedHeader<Authorization<Bearer>>>()
       .await
@@ -36,8 +40,7 @@ impl Authenticated {
 
     let Ok(uri) = parts.extract::<OriginalUri>().await;
 
-    Claims::verify(
-      key,
+    let signer = Claims::verify(
       domain,
       &parts.method,
       now().context(server_error::Time)?,
@@ -46,7 +49,18 @@ impl Authenticated {
     )
     .context(server_error::AuthorizationInvalid)?;
 
-    Ok(())
+    if signer == admin {
+      return Ok(Principal::Admin);
+    }
+
+    let server = parts.extensions.get::<Arc<Server>>().cloned().unwrap();
+
+    let user =
+      block_in_place(|| server.user(signer))?.ok_or(ServerError::AuthorizationInvalid {
+        source: TokenError::Signer { signer },
+      })?;
+
+    Ok(Principal::User(user))
   }
 }
 
@@ -56,13 +70,13 @@ impl<S: Send + Sync> FromRequestParts<S> for Authenticated {
   async fn from_request_parts(parts: &mut Parts, _state: &S) -> ServerResult<Self> {
     let write_config = parts.extensions.get::<Arc<WriteConfig>>().cloned().unwrap();
 
-    match write_config.as_ref() {
-      WriteConfig::Admin { domain, key } => Self::verify(parts, domain, *key).await?,
+    let principal = match write_config.as_ref() {
+      WriteConfig::Admin { domain, key } => Self::principal(parts, domain, *key).await?,
       WriteConfig::Forbidden => return Err(ServerError::WriteForbidden),
-      WriteConfig::Unrestricted => {}
-    }
+      WriteConfig::Unrestricted => Principal::Admin,
+    };
 
-    Ok(Self(Principal::Admin))
+    Ok(Self(principal))
   }
 }
 

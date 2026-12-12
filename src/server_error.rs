@@ -3,6 +3,8 @@ use {super::*, axum::extract::rejection::FormRejection};
 #[derive(Debug, Snafu)]
 #[snafu(context(suffix(false)), visibility(pub(crate)))]
 pub(crate) enum ServerError {
+  #[snafu(display("admin key required"))]
+  AdminRequired,
   #[snafu(display("API endpoint not found"))]
   ApiEndpointNotFound,
   #[snafu(display("malformed API version header `{value}`"))]
@@ -377,7 +379,8 @@ impl ServerError {
       | Self::PublicKeyTaken { .. }
       | Self::RevisionConflict { .. }
       | Self::UsernameTaken { .. } => StatusCode::CONFLICT,
-      Self::CrossOriginRequest
+      Self::AdminRequired
+      | Self::CrossOriginRequest
       | Self::LoggedIn
       | Self::PackageNumberNotOwned { .. }
       | Self::WriteForbidden => StatusCode::FORBIDDEN,

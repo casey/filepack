@@ -2,6 +2,7 @@ use super::*;
 
 #[derive(Default, Deserialize, Serialize)]
 pub struct Endpoint {
+  pub admin: bool,
   pub authenticated: bool,
   pub description: String,
   pub parameters: Vec<Parameter>,

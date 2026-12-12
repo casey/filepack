@@ -3,7 +3,6 @@ use super::*;
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Principal {
   Admin,
-  #[cfg_attr(not(test), expect(dead_code))]
   User(User),
 }
 

@@ -671,6 +671,31 @@ fn admin_key_requires_domain() {
 }
 
 #[test]
+fn admin_routes_reject_user_token() {
+  let key = PrivateKey::generate();
+
+  let server = TestServer::builder()
+    .write_config(WriteConfig::Admin {
+      domain: "filepack.example".parse().unwrap(),
+      key: PrivateKey::generate().public_key(),
+    })
+    .build();
+
+  server.register(&passkey::Authenticator::new(b"foo"), "bar");
+
+  server.server.set_key(User(1), key.public_key()).unwrap();
+
+  for path in ["/api/gc", "/api/invite"] {
+    server
+      .post(path)
+      .token(Claims::sign(&key, "filepack.example", &Method::POST, path).unwrap())
+      .status(StatusCode::FORBIDDEN)
+      .assert_body("admin key required")
+      .send();
+  }
+}
+
+#[test]
 fn api_fallback() {
   TestServer::new()
     .get("/api/foo")
@@ -5424,6 +5449,36 @@ fn private_accepts_session_for_safe_methods() {
 }
 
 #[test]
+fn private_accepts_user_token() {
+  let key = PrivateKey::generate();
+
+  let server = TestServer::builder()
+    .read_config(ReadConfig::Private {
+      domain: "filepack.example".parse().unwrap(),
+      key: PrivateKey::generate().public_key(),
+    })
+    .build();
+
+  server.register(&passkey::Authenticator::new(b"foo"), "baz");
+
+  server.server.set_key(User(1), key.public_key()).unwrap();
+
+  server.write_file(b"bar");
+
+  let path = format!("/api/file/{}", Hash::bytes(b"bar"));
+
+  server
+    .get(&path)
+    .token(Claims::sign(&key, "filepack.example", &Method::GET, &path).unwrap())
+    .assert_header(
+      header::CACHE_CONTROL,
+      "private, max-age=31536000, immutable",
+    )
+    .assert_body("bar")
+    .send();
+}
+
+#[test]
 fn private_allows_public_routes() {
   let server = TestServer::builder()
     .read_config(ReadConfig::Private {
@@ -5801,6 +5856,62 @@ fn restricted_write_accepts_admin_token() {
     .send();
 
   server.assert_file(hash);
+}
+
+#[test]
+fn restricted_write_accepts_user_token() {
+  let a = PrivateKey::generate();
+  let b = PrivateKey::generate();
+
+  let server = TestServer::builder()
+    .write_config(WriteConfig::Admin {
+      domain: "filepack.example".parse().unwrap(),
+      key: PrivateKey::generate().public_key(),
+    })
+    .build();
+
+  server.register(&passkey::Authenticator::new(b"foo"), "foo");
+  server.register(&passkey::Authenticator::new(b"bar"), "bar");
+
+  server.server.set_key(User(1), a.public_key()).unwrap();
+  server.server.set_key(User(2), b.public_key()).unwrap();
+
+  let package = PackageBuilder::new().file("foo", b"foo");
+
+  let fingerprint = package.fingerprint();
+
+  server.write_file(b"foo");
+  server.write_file(&package.directory().deco().0);
+  server.server.verify_directory(fingerprint.0).unwrap();
+  server.server.verify_package(fingerprint).unwrap();
+
+  let path = format!("/api/revision/{}", server.write_revision(fingerprint, None));
+
+  server
+    .post(&path)
+    .token(Claims::sign(&a, "filepack.example", &Method::POST, &path).unwrap())
+    .body(
+      api::revision::post::Request {
+        mode: api::revision::post::Mode::New,
+      }
+      .encode_to_vec(),
+    )
+    .assert_body(api::revision::post::Response { number: 1 }.encode_to_vec())
+    .send();
+
+  let path = "/api/number/1";
+
+  server
+    .delete(path)
+    .token(Claims::sign(&b, "filepack.example", &Method::DELETE, path).unwrap())
+    .status(StatusCode::FORBIDDEN)
+    .assert_body("package number 1 not owned by authenticated user")
+    .send();
+
+  server
+    .delete(path)
+    .token(Claims::sign(&a, "filepack.example", &Method::DELETE, path).unwrap())
+    .send();
 }
 
 #[test]

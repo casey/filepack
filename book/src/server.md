@@ -20,9 +20,8 @@ shortcuts.
 Authorization
 -------------
 
-By default, the Filepack server listens on `127.0.0.1:80` and does not allow
-writes, but does allow reads. Anyone who can reach the server can browse and
-download packages.
+By default, the Filepack server listens on `127.0.0.1:80` and allows reads but
+not writes. Anyone who can reach the server can browse and download packages.
 
 ### Admin Access
 
@@ -67,6 +66,9 @@ Users may use an invite link to select a username and create an account.
 Currently, passkeys are the only supported authentication method. Changing the
 server's domain will cause passkey logins to fail, leaving users unable to
 access the server.
+
+Users may add a public key to their account on `/account`, which can then be
+used to upload packages using `filepack upload`.
 
 Cross-Origin Requests
 ---------------------
