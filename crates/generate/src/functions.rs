@@ -30,6 +30,7 @@ pub(crate) fn path_parameter_type(parameter: Parameter) -> &'static str {
     Parameter::PublicKey => "[public key](../hex/public.md)",
     Parameter::RelativePath => "relative path",
     Parameter::RevisionHash => "[revision hash](../hex/revision.md)",
+    Parameter::RevisionIdentifier => "[revision hash](../hex/revision.md) or package number",
     Parameter::String => "string",
   }
 }

@@ -12,5 +12,6 @@ pub enum Parameter {
   PublicKey,
   RelativePath,
   RevisionHash,
+  RevisionIdentifier,
   String,
 }
