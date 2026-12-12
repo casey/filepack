@@ -26,7 +26,7 @@ use {
     AcmeConfig, EventOk, acme::LETS_ENCRYPT_PRODUCTION_DIRECTORY, axum::AxumAcceptor,
     caches::DirCache,
   },
-  server::{MediaItemResource, Mount, Resolved, Resource},
+  server::{MediaItemResource, Mount, Principal, Resolved, Resource},
   templates::{
     DirectoryHtml, ErrorHtml, FilesHtml, HistoryHtml, HomeHtml, ItemHtml, KeyHtml, LoginHtml,
     MediaHtml, PackageHtml, PackageTextHtml, PackagesHtml, RegisterHtml,

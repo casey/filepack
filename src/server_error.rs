@@ -183,6 +183,8 @@ pub(crate) enum ServerError {
   PackageNotMounted { fingerprint: Fingerprint },
   #[snafu(display("package number {number} not found"))]
   PackageNumberNotFound { number: u64 },
+  #[snafu(display("package number {number} not owned by authenticated user"))]
+  PackageNumberNotOwned { number: u64 },
   #[snafu(display("package {fingerprint} root directory is unverified"))]
   PackageRootUnverified { fingerprint: Fingerprint },
   #[snafu(display("stored text file `{path}` in package {fingerprint} is not valid UTF-8"))]
@@ -369,7 +371,10 @@ impl ServerError {
       | Self::PasskeyConflict
       | Self::RevisionConflict { .. }
       | Self::UsernameTaken { .. } => StatusCode::CONFLICT,
-      Self::CrossOriginRequest | Self::LoggedIn | Self::WriteForbidden => StatusCode::FORBIDDEN,
+      Self::CrossOriginRequest
+      | Self::LoggedIn
+      | Self::PackageNumberNotOwned { .. }
+      | Self::WriteForbidden => StatusCode::FORBIDDEN,
       Self::Form { source } => match source {
         FormRejection::InvalidFormContentType(_) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
         _ => StatusCode::BAD_REQUEST,

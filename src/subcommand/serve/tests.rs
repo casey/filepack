@@ -8,6 +8,7 @@ use {
     },
     http::{Method, Request, header::HeaderName},
   },
+  server::User,
   tokio::runtime::Runtime,
   tower::ServiceExt,
 };
@@ -1265,6 +1266,22 @@ fn default_serve_matches_parsed() {
     Serve::default(),
     Serve::try_parse_from(["filepack"]).unwrap(),
   );
+}
+
+#[test]
+fn delete_number_forbidden() {
+  let server = TestServer::new();
+
+  PackageBuilder::new().file("foo", b"foo").upload(&server);
+
+  let error = server
+    .server
+    .delete_number(1, Principal::User(User(1)))
+    .unwrap_err();
+
+  assert_matches!(error, ServerError::PackageNumberNotOwned { number: 1 });
+
+  assert_eq!(error.status_code(), StatusCode::FORBIDDEN);
 }
 
 #[test]
@@ -6823,6 +6840,41 @@ fn verify_revision_parent_unexpected() {
 }
 
 #[test]
+fn verify_revision_replace_forbidden() {
+  let server = TestServer::new();
+
+  let foo = PackageBuilder::new().file("foo", b"foo");
+  let foo = Fingerprint(foo.root.upload(&server));
+  server.post(format!("/api/package/{foo}")).send();
+  let foo = server.write_revision(foo, None);
+
+  let bar = PackageBuilder::new().file("bar", b"bar");
+  let bar = Fingerprint(bar.root.upload(&server));
+  server.post(format!("/api/package/{bar}")).send();
+  let bar = server.write_revision(bar, None);
+
+  let verify = |revision, mode, user| {
+    server.server.verify_revision(
+      revision,
+      api::revision::post::Request { mode },
+      Principal::User(User(user)),
+    )
+  };
+
+  assert_eq!(verify(foo, api::revision::post::Mode::New, 1).unwrap(), 1);
+
+  assert_eq!(
+    verify(bar, api::revision::post::Mode::Replace { number: 1 }, 1).unwrap(),
+    1,
+  );
+
+  assert_matches!(
+    verify(foo, api::revision::post::Mode::Replace { number: 1 }, 2),
+    Err(ServerError::PackageNumberNotOwned { number: 1 }),
+  );
+}
+
+#[test]
 fn verify_revision_update() {
   let server = TestServer::new();
 
@@ -6907,6 +6959,41 @@ fn verify_revision_update_conflict() {
       "package number 1 is at revision {head} but revision's parent is {parent}"
     ))
     .send();
+}
+
+#[test]
+fn verify_revision_update_forbidden() {
+  let server = TestServer::new();
+
+  let foo = PackageBuilder::new().file("foo", b"foo");
+  let foo = Fingerprint(foo.root.upload(&server));
+  server.post(format!("/api/package/{foo}")).send();
+  let head = server.write_revision(foo, None);
+
+  let bar = PackageBuilder::new().file("bar", b"bar");
+  let bar = Fingerprint(bar.root.upload(&server));
+  server.post(format!("/api/package/{bar}")).send();
+  let revision = server.write_revision(bar, Some(head));
+
+  let verify = |revision, mode, user| {
+    server.server.verify_revision(
+      revision,
+      api::revision::post::Request { mode },
+      Principal::User(User(user)),
+    )
+  };
+
+  assert_eq!(verify(head, api::revision::post::Mode::New, 1).unwrap(), 1);
+
+  assert_eq!(
+    verify(revision, api::revision::post::Mode::Update { number: 1 }, 1).unwrap(),
+    1,
+  );
+
+  assert_matches!(
+    verify(revision, api::revision::post::Mode::Update { number: 1 }, 2),
+    Err(ServerError::PackageNumberNotOwned { number: 1 }),
+  );
 }
 
 #[test]

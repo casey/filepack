@@ -93,11 +93,11 @@ pub(crate) async fn api_create_invite(
 /// `number`: Number of the package.
 #[route(DELETE, "/api/number/{number}")]
 pub(crate) async fn api_delete_number(
-  _: Authenticated,
+  authenticated: Authenticated,
   server: ServerExtension,
   Path(Number(number)): Path<Number>,
 ) -> ServerResult {
-  block_in_place(|| server.delete_number(number))
+  block_in_place(|| server.delete_number(number, *authenticated))
 }
 
 /// Serve file with `hash`.
@@ -241,14 +241,14 @@ pub(crate) async fn api_verify_package(
 /// `revision`: Hash of the uploaded revision.
 #[route(POST, "/api/revision/{revision}")]
 pub(crate) async fn api_verify_revision(
-  _: Authenticated,
+  authenticated: Authenticated,
   server: ServerExtension,
   revision: Path<RevisionHash>,
   DecoRequest(request): DecoRequest<api::revision::post::Request, { MIB }>,
 ) -> ServerResult<DecoResponse<api::revision::post::Response>> {
   block_in_place(|| {
     Ok(DecoResponse(api::revision::post::Response {
-      number: server.verify_revision(*revision, request)?,
+      number: server.verify_revision(*revision, request, *authenticated)?,
     }))
   })
 }
