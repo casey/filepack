@@ -50,5 +50,3 @@ See [Installation](https://filepack.com/book/installation.html) and
 [Packages](https://filepack.com/book/packages.html) for an overview of Filepack
 packages, and [Why?](https://filepack.com/book/why.html) for some of the
 higher-level ideas behind Filepack.
-
-All prose is written by hand.

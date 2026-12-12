@@ -2196,7 +2196,7 @@ fn get_package_history() {
     .get("/package/1/history")
     .assert_page(HistoryHtml {
       fingerprint: bar,
-      identifier: PackageIdentifier::Number(1),
+      identifier: RevisionIdentifier::Number(1),
       metadata: None,
       revisions: vec![
         (head, BTreeSet::from([PrivateKey::zero().public_key()])),
@@ -2209,7 +2209,7 @@ fn get_package_history() {
     .get(format!("/package/{root}/history"))
     .assert_page(HistoryHtml {
       fingerprint: foo,
-      identifier: PackageIdentifier::RevisionHash(root),
+      identifier: RevisionIdentifier::RevisionHash(root),
       metadata: None,
       revisions: vec![(root, BTreeSet::new())],
     })
@@ -2217,9 +2217,32 @@ fn get_package_history() {
 
   server
     .get(format!("/package/{foo}/history"))
+    .status(StatusCode::BAD_REQUEST)
+    .assert_body(format!(
+      "Invalid URL: Cannot parse `package` with value `{foo}`: unrecognized revision identifier `{foo}`",
+    ))
+    .send();
+}
+
+#[test]
+fn get_package_history_not_found() {
+  let server = TestServer::new();
+
+  server
+    .get("/package/1/history")
     .assert_error(
-      StatusCode::BAD_REQUEST,
-      ServerError::HistoryByFingerprint { fingerprint: foo },
+      StatusCode::NOT_FOUND,
+      ServerError::PackageNumberNotFound { number: 1 },
+    )
+    .send();
+
+  let revision = RevisionHash::ZERO;
+
+  server
+    .get(format!("/package/{revision}/history"))
+    .assert_error(
+      StatusCode::NOT_FOUND,
+      ServerError::RevisionNotFound { revision },
     )
     .send();
 }
@@ -6917,7 +6940,7 @@ fn verify_revision_update_merge() {
     .get("/package/1/history")
     .assert_page(HistoryHtml {
       fingerprint: baz,
-      identifier: PackageIdentifier::Number(1),
+      identifier: RevisionIdentifier::Number(1),
       metadata: None,
       revisions: vec![(merge, BTreeSet::new()), (a, BTreeSet::new())],
     })

@@ -238,7 +238,7 @@ A previously uploaded package may be updated with:
 filepack upload --server <SERVER>
 ```
 
-The server head must be a parent of the current revision.
+The server head must be the first parent of the current revision.
 
 If no state entry for the destination server exists, use `--number` to pass the
 package number to update:

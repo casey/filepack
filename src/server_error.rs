@@ -87,10 +87,6 @@ pub(crate) enum ServerError {
   Form { source: FormRejection },
   #[snafu(display("{source}"))]
   HashParse { source: HexError },
-  #[snafu(display(
-    "history cannot be accessed by fingerprint, browse package {fingerprint} by number or revision",
-  ))]
-  HistoryByFingerprint { fingerprint: Fingerprint },
   #[snafu(display("missing host header"))]
   HostMissing,
   #[snafu(display("host `{host}` not allowed, use `--domain {host}` to allow it"))]
@@ -322,7 +318,6 @@ impl ServerError {
       | Self::DirectoryUnverified { .. }
       | Self::FingerprintParse { .. }
       | Self::HashParse { .. }
-      | Self::HistoryByFingerprint { .. }
       | Self::HostMissing
       | Self::Insecure
       | Self::InviteParse { .. }

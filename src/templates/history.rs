@@ -3,7 +3,7 @@ use super::*;
 #[derive(Boilerplate)]
 pub(crate) struct HistoryHtml {
   pub(crate) fingerprint: Fingerprint,
-  pub(crate) identifier: PackageIdentifier,
+  pub(crate) identifier: RevisionIdentifier,
   pub(crate) metadata: Option<Metadata>,
   pub(crate) revisions: Vec<(RevisionHash, BTreeSet<PublicKey>)>,
 }
@@ -27,7 +27,7 @@ mod tests {
     assert_eq!(
       HistoryHtml {
         fingerprint: Fingerprint::EXAMPLE.parse().unwrap(),
-        identifier: PackageIdentifier::Number(1),
+        identifier: RevisionIdentifier::Number(1),
         metadata: None,
         revisions: vec![
           (
@@ -64,7 +64,7 @@ mod tests {
   fn open_graph() {
     let html = HistoryHtml {
       fingerprint: Fingerprint::EXAMPLE.parse().unwrap(),
-      identifier: PackageIdentifier::Number(1),
+      identifier: RevisionIdentifier::Number(1),
       metadata: Some(Metadata {
         artwork: Some(Image::test("foo.png")),
         ..default()

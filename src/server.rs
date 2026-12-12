@@ -480,14 +480,17 @@ impl Server {
     Ok(revisions)
   }
 
-  pub(crate) fn history_html(&self, identifier: PackageIdentifier) -> ServerResult<HistoryHtml> {
-    let Resolved {
-      fingerprint,
-      revision,
-      ..
-    } = self.resolve(identifier)?;
-
-    let revision = revision.context(server_error::HistoryByFingerprint { fingerprint })?;
+  pub(crate) fn history_html(&self, identifier: RevisionIdentifier) -> ServerResult<HistoryHtml> {
+    let (fingerprint, revision) = match identifier {
+      RevisionIdentifier::Number(number) => {
+        let head = self.head(number)?;
+        (head.package, head.revision)
+      }
+      RevisionIdentifier::RevisionHash(revision) => {
+        let fingerprint = self.revision_fingerprint(revision)?;
+        (fingerprint, revision)
+      }
+    };
 
     let tx = self.database.begin_read()?;
 
@@ -1125,12 +1128,10 @@ impl Server {
   }
 
   pub(crate) fn resolve(&self, identifier: PackageIdentifier) -> ServerResult<Resolved> {
-    let tx = self.database.begin_read()?;
-
     match identifier {
       PackageIdentifier::Fingerprint(fingerprint) => {
         ensure!(
-          tx.open_table(PACKAGES)?.get(&fingerprint)?.is_some(),
+          self.has_package(fingerprint)?,
           server_error::PackageFingerprintNotFound { fingerprint },
         );
 
@@ -1141,30 +1142,19 @@ impl Server {
         })
       }
       PackageIdentifier::Number(number) => {
-        let revision = tx
-          .open_table(NUMBERS)?
-          .get(&number)?
-          .context(server_error::PackageNumberNotFound { number })?
-          .value();
+        let head = self.head(number)?;
 
         Ok(Resolved {
-          fingerprint: self.read_revision(revision)?.package,
+          fingerprint: head.package,
           number: Some(number),
-          revision: Some(revision),
+          revision: Some(head.revision),
         })
       }
-      PackageIdentifier::RevisionHash(revision) => {
-        ensure!(
-          tx.open_table(REVISIONS)?.get(&revision)?.is_some(),
-          server_error::RevisionNotFound { revision },
-        );
-
-        Ok(Resolved {
-          fingerprint: self.read_revision(revision)?.package,
-          number: None,
-          revision: Some(revision),
-        })
-      }
+      PackageIdentifier::RevisionHash(revision) => Ok(Resolved {
+        fingerprint: self.revision_fingerprint(revision)?,
+        number: None,
+        revision: Some(revision),
+      }),
     }
   }
 
@@ -1216,6 +1206,17 @@ impl Server {
       numbers: numbers.into(),
       signatures: signatures.into(),
     })
+  }
+
+  fn revision_fingerprint(&self, revision: RevisionHash) -> ServerResult<Fingerprint> {
+    let tx = self.database.begin_read()?;
+
+    ensure!(
+      tx.open_table(REVISIONS)?.get(&revision)?.is_some(),
+      server_error::RevisionNotFound { revision },
+    );
+
+    Ok(self.read_revision(revision)?.package)
   }
 
   fn signatures(

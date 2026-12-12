@@ -738,12 +738,12 @@ pub(crate) async fn package_colophon(
 
 /// Display revision history of `package`.
 ///
-/// `package`: Fingerprint, revision hash, or number of the package.
+/// `package`: Revision hash or package number.
 #[route(GET, "/package/{package}/history")]
 pub(crate) async fn package_history(
   context: PageContext,
   server: ServerExtension,
-  identifier: Path<PackageIdentifier>,
+  identifier: Path<RevisionIdentifier>,
 ) -> PageResult<HistoryHtml> {
   block_in_place(|| Ok(server.history_html(*identifier)?.page(context)))
 }
@@ -1024,6 +1024,11 @@ mod tests {
     assert_eq!(
       api_file_route(&mut schemas).endpoint.parameters,
       [crate::reference::Parameter::Hash]
+    );
+
+    assert_eq!(
+      package_history_route(&mut schemas).endpoint.parameters,
+      [crate::reference::Parameter::RevisionIdentifier],
     );
 
     assert_eq!(

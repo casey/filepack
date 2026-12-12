@@ -157,6 +157,8 @@ use {
     reqwest_response_ext::ReqwestResponseExt,
     resource_type::ResourceType,
     revision_hash::RevisionHash,
+    revision_identifier::RevisionIdentifier,
+    revision_identifier_error::RevisionIdentifierError,
     rights::Rights,
     rotation::Rotation,
     server::Server,
@@ -507,6 +509,8 @@ mod reqwest_response_ext;
 mod resource_type;
 mod revision;
 mod revision_hash;
+mod revision_identifier;
+mod revision_identifier_error;
 mod rights;
 mod rotation;
 mod server;
