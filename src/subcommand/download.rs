@@ -77,6 +77,8 @@ impl Download {
 
     let mut files = Vec::new();
 
+    let mut metadata = None;
+
     let mut totals = None::<Totals>;
 
     let mut progress_bar = ProgressBar::items(options, 0, 0, "entries");
@@ -112,6 +114,12 @@ impl Download {
         totals.replace_none(actual);
 
         progress_bar.set_totals(actual.bytes(), actual.entries());
+
+        if let Some(entry) = directory.entries.get(Metadata::DECO_FILENAME)
+          && entry.ty() == EntryType::File
+        {
+          metadata = Some(entry.hash);
+        }
       }
 
       progress_bar.item_done();
@@ -152,6 +160,19 @@ impl Download {
 
     let mut builder = ArchiveBuilder::new();
     builder.files = directories;
+
+    if let Some(expected) = metadata {
+      let deco = filesystem::read(&self.output.join(Metadata::DECO_FILENAME))?;
+
+      let actual = Hash::bytes(&deco);
+
+      ensure! {
+        actual == expected,
+        error::DownloadHashMismatch { actual, expected },
+      }
+
+      builder.files.insert(expected, deco);
+    }
 
     let package = Entry::directory(
       fingerprint.into(),
