@@ -11,7 +11,15 @@ use {
   },
 };
 
-pub(crate) struct Authenticated;
+pub(crate) struct Authenticated(Principal);
+
+impl Deref for Authenticated {
+  type Target = Principal;
+
+  fn deref(&self) -> &Principal {
+    &self.0
+  }
+}
 
 impl Authenticated {
   pub(crate) async fn verify(parts: &mut Parts, domain: &Domain, key: PublicKey) -> ServerResult {
@@ -54,7 +62,7 @@ impl<S: Send + Sync> FromRequestParts<S> for Authenticated {
       WriteConfig::Unrestricted => {}
     }
 
-    Ok(Self)
+    Ok(Self(Principal::Admin))
   }
 }
 

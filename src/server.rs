@@ -1,8 +1,8 @@
 use {
   self::{
     database_metadata::DatabaseMetadata, deco_value::DecoValue, invite_record::InviteRecord,
-    mount_error::MountError, passkey_record::PasskeyRecord, sort_key::SortKey, user::User,
-    user_record::UserRecord,
+    mount_error::MountError, number_record::NumberRecord, passkey_record::PasskeyRecord,
+    sort_key::SortKey, user_record::UserRecord,
   },
   super::*,
   redb::{
@@ -13,7 +13,8 @@ use {
 };
 
 pub(crate) use self::{
-  media_item_resource::MediaItemResource, mount::Mount, resolved::Resolved, resource::Resource,
+  media_item_resource::MediaItemResource, mount::Mount, principal::Principal, resolved::Resolved,
+  resource::Resource, user::User,
 };
 
 macro_rules! multimap_table {
@@ -34,7 +35,9 @@ mod invite_record;
 mod media_item_resource;
 mod mount;
 mod mount_error;
+mod number_record;
 mod passkey_record;
+mod principal;
 mod resolved;
 mod resource;
 mod sort_key;
@@ -44,7 +47,7 @@ mod user_record;
 table! { DIRECTORIES, "directories", Hash, () }
 table! { INVITES, "invites", Hash, DecoValue<InviteRecord> }
 table! { METADATA, "metadata", DatabaseMetadata, u64 }
-table! { NUMBERS, "numbers", u64, RevisionHash }
+table! { NUMBERS, "numbers", u64, DecoValue<NumberRecord> }
 table! { PACKAGES, "packages", Fingerprint, () }
 table! { PASSKEYS, "passkeys", passkey::CredentialId, DecoValue<PasskeyRecord> }
 table! { REVISIONS, "revisions", RevisionHash, () }
@@ -55,7 +58,7 @@ table! { USERS, "users", User, DecoValue<UserRecord> }
 
 multimap_table! { HEADS, "heads", RevisionHash, u64 }
 
-const SCHEMA_VERSION: u64 = 16;
+const SCHEMA_VERSION: u64 = 17;
 
 pub(crate) struct Server {
   challenges: Mutex<VecDeque<(passkey::Challenge, Instant)>>,
@@ -157,16 +160,27 @@ impl Server {
     Ok(invite)
   }
 
-  pub(crate) fn delete_number(&self, number: u64) -> ServerResult {
+  pub(crate) fn delete_number(&self, number: u64, principal: Principal) -> ServerResult {
     let tx = self.database.begin_write()?;
 
-    let revision = tx
-      .open_table(NUMBERS)?
-      .remove(&number)?
-      .context(server_error::PackageNumberNotFound { number })?
-      .value();
+    {
+      let mut numbers = tx.open_table(NUMBERS)?;
 
-    tx.open_multimap_table(HEADS)?.remove(&revision, &number)?;
+      let record = numbers
+        .get(&number)?
+        .context(server_error::PackageNumberNotFound { number })?
+        .value();
+
+      ensure!(
+        principal.authorized(record.owner),
+        server_error::PackageNumberNotOwned { number },
+      );
+
+      numbers.remove(&number)?;
+
+      tx.open_multimap_table(HEADS)?
+        .remove(&record.head, &number)?;
+    }
 
     tx.commit()?;
 
@@ -269,7 +283,7 @@ impl Server {
       let mut revision_stack = tx
         .open_table(NUMBERS)?
         .iter()?
-        .map(|entry| Ok(entry?.1.value()))
+        .map(|entry| Ok(entry?.1.value().head))
         .collect::<ServerResult<Vec<RevisionHash>>>()?;
 
       for mount in mounts {
@@ -458,7 +472,8 @@ impl Server {
       .open_table(NUMBERS)?
       .get(&number)?
       .context(server_error::PackageNumberNotFound { number })?
-      .value();
+      .value()
+      .head;
 
     Ok(api::number::Response {
       package: self.read_revision(revision)?.package,
@@ -782,8 +797,8 @@ impl Server {
       let mounted = match mount.package {
         PackageIdentifier::Fingerprint(mount) => mount == fingerprint,
         PackageIdentifier::Number(mount) => {
-          if let Some(revision) = numbers.get(&mount)? {
-            self.read_revision(revision.value())?.package == fingerprint
+          if let Some(record) = numbers.get(&mount)? {
+            self.read_revision(record.value().head)?.package == fingerprint
           } else {
             false
           }
@@ -894,12 +909,12 @@ impl Server {
             .range((Bound::Excluded(number), Bound::Unbounded))?
             .next()
             .transpose()?
-            .map(|(number, _revision)| number.value()),
+            .map(|(number, _record)| number.value()),
           numbers
             .range(..number)?
             .next_back()
             .transpose()?
-            .map(|(number, _revision)| number.value()),
+            .map(|(number, _record)| number.value()),
         ))
       })
       .transpose()?
@@ -1010,9 +1025,9 @@ impl Server {
       .open_table(NUMBERS)?
       .iter()?
       .map(|entry| {
-        let (number, revision) = entry?;
+        let (number, record) = entry?;
         let number = number.value();
-        let fingerprint = self.read_revision(revision.value())?.package;
+        let fingerprint = self.read_revision(record.value().head)?.package;
 
         let totals = self
           .directory_ext(&directories, fingerprint.into())?
@@ -1393,6 +1408,7 @@ impl Server {
     &self,
     revision_hash: RevisionHash,
     request: api::revision::post::Request,
+    principal: Principal,
   ) -> ServerResult<u64> {
     let tx = self.database.begin_write()?;
 
@@ -1440,29 +1456,51 @@ impl Server {
           metadata.insert(DatabaseMetadata::Number, &(number + 1))?;
           revisions.insert(&revision_hash, &())?;
           heads.insert(&revision_hash, &number)?;
-          numbers.insert(&number, &revision_hash)?;
+          numbers.insert(
+            &number,
+            NumberRecord {
+              head: revision_hash,
+              owner: principal.user(),
+            },
+          )?;
           number
         }
         api::revision::post::Mode::Replace { number } => {
-          let head = numbers
+          let NumberRecord { head, owner } = numbers
             .get(&number)?
             .context(server_error::PackageNumberNotFound { number })?
             .value();
+
+          ensure!(
+            principal.authorized(owner),
+            server_error::PackageNumberNotOwned { number },
+          );
 
           if head != revision_hash {
             revisions.insert(&revision_hash, &())?;
             heads.remove(&head, &number)?;
             heads.insert(&revision_hash, &number)?;
-            numbers.insert(&number, &revision_hash)?;
+            numbers.insert(
+              &number,
+              NumberRecord {
+                head: revision_hash,
+                owner,
+              },
+            )?;
           }
 
           number
         }
         api::revision::post::Mode::Update { number } => {
-          let head = numbers
+          let NumberRecord { head, owner } = numbers
             .get(&number)?
             .context(server_error::PackageNumberNotFound { number })?
             .value();
+
+          ensure!(
+            principal.authorized(owner),
+            server_error::PackageNumberNotOwned { number },
+          );
 
           if head != revision_hash {
             let Some(&parent) = parents.first() else {
@@ -1485,7 +1523,13 @@ impl Server {
             revisions.insert(&revision_hash, &())?;
             heads.remove(&head, &number)?;
             heads.insert(&revision_hash, &number)?;
-            numbers.insert(&number, &revision_hash)?;
+            numbers.insert(
+              &number,
+              NumberRecord {
+                head: revision_hash,
+                owner,
+              },
+            )?;
           }
 
           number
