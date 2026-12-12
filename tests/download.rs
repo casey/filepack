@@ -732,7 +732,9 @@ fn download_retrieves_package_with_metadata() {
     .arg("create")
     .success();
 
-  let fingerprint = fingerprint(&test.path().join("manifest.filepack"));
+  let path = test.path().join("manifest.filepack");
+  let expected = fs::read(&path).unwrap();
+  let fingerprint = fingerprint(&path);
 
   test
     .args([
@@ -750,7 +752,7 @@ fn download_retrieves_package_with_metadata() {
     )
     .success();
 
-  Test::new()
+  let downloaded = Test::new()
     .args([
       "download",
       "--server",
@@ -765,6 +767,11 @@ fn download_retrieves_package_with_metadata() {
     .args(["verify", "out"])
     .stderr("successfully verified 5 files totaling 286 bytes\n")
     .success();
+
+  assert_eq!(
+    fs::read(downloaded.path().join("out/manifest.filepack")).unwrap(),
+    expected,
+  );
 
   server.terminate().success();
 }
