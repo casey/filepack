@@ -23,6 +23,10 @@
 <!-- ANCHOR: introduction -->
 Filepack is a content-addressed package format with self-describing metadata.
 
+It is motivated by the desire to improve the user experience of file sharing by
+providing a shared data model with standardized metadata that can be used as a
+lingua franca by all kinds of file sharing systems and applications.
+
 A package is a directory of files and a manifest containing a Merkle tree whose
 nodes are the files and directories in the package. The package fingerprint, the
 root hash of the package Merkle tree, uniquely identifies the package.

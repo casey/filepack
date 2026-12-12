@@ -1,14 +1,14 @@
 Why?
 ====
 
-Filepack is motivated by a desire to improve the user experience of
-decentralized filesharing. Filesharing suffers from a lack of standardized
-metadata, which in turn leads to bad, fractured user experiences that are
-uncompetitive with centralized alternatives.
+Filepack is motivated by a desire to improve the user experience of file
+sharing. File sharing suffers from a lack of standardized metadata, which in
+turn leads to fractured user experiences that are uncompetitive with centralized
+alternatives.
 
 Filepack aims to solve this by providing a shared data model, content-addressed
 packages with standardized metadata, that can be used as a lingua franca by all
-kinds of filesharing systems and applications. Packages can be used
+kinds of file sharing systems and applications. Packages can be used
 independently of any network, and package metadata is ideal for consumption by
 applications to provide rich user experiences on top of packaged content.
 
