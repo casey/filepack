@@ -189,7 +189,6 @@ use {
     type_name::TypeName,
     unknown_error::UnknownError,
     url_error::UrlError,
-    username::Username,
     username_error::UsernameError,
     utf8_path_ext::Utf8PathExt,
     validate::Validate,
@@ -328,6 +327,7 @@ pub use self::{
   tag::Tag,
   totals::Totals,
   unstable_feature::UnstableFeature,
+  username::Username,
 };
 
 #[macro_use]

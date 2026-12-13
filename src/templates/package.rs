@@ -10,6 +10,7 @@ pub struct PackageHtml {
   pub mounted: bool,
   pub next: Option<u64>,
   pub number: Option<u64>,
+  pub owner: Option<Username>,
   pub parents: Vec<RevisionHash>,
   pub prev: Option<u64>,
   pub revision: Option<RevisionHash>,
@@ -21,6 +22,9 @@ pub struct PackageHtml {
 impl PackageHtml {
   fn info(&self) -> Info {
     InfoBuilder::new()
+      .when_some(self.owner.as_ref(), |builder, owner| {
+        builder.link("owner", Link::new(owner).href(format!("/@{owner}")))
+      })
       .when_some(self.number, |builder, number| {
         builder.link(
           "number",
@@ -704,6 +708,7 @@ mod tests {
         metadata: Some(metadata),
         mounted: true,
         number: Some(1),
+        owner: Some("bar".parse().unwrap()),
         parents: vec![
           RevisionHash::EXAMPLE.parse().unwrap(),
           RevisionHash::from(Hash::bytes(b"foo")),
@@ -723,6 +728,13 @@ mod tests {
       unindent(&format!(
         "
           <dl>
+            <div>
+              <dt>owner</dt>
+              <dd>
+                <a href='/@bar'>bar</a>
+
+              </dd>
+            </div>
             <div>
               <dt>number</dt>
               <dd>

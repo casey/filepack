@@ -46,8 +46,8 @@ impl Route {
     let expected = path
       .value()
       .split('/')
-      .filter_map(|segment| segment.strip_prefix('{'))
-      .map(|name| name.trim_prefix('*').strip_suffix('}').unwrap().to_string())
+      .filter_map(|segment| segment.split_once('{'))
+      .map(|(_prefix, name)| name.trim_prefix('*').strip_suffix('}').unwrap().to_string())
       .collect::<Vec<String>>();
 
     if documented != expected {

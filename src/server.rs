@@ -922,6 +922,16 @@ impl Server {
 
     let numbers = tx.open_table(NUMBERS)?;
 
+    let owner = number
+      .map(|number| numbers.get(&number))
+      .transpose()?
+      .flatten()
+      .and_then(|record| record.value().owner)
+      .map(|owner| -> ServerResult<Username> {
+        Ok(tx.open_table(USERS)?.get(owner)?.unwrap().value().username)
+      })
+      .transpose()?;
+
     let (next, prev) = number
       .map(|number| -> ServerResult<(Option<u64>, Option<u64>)> {
         Ok((
@@ -958,6 +968,7 @@ impl Server {
       mounted: self.mounted(mounts, fingerprint)?,
       next,
       number,
+      owner,
       parents,
       prev,
       revision,
@@ -1036,8 +1047,24 @@ impl Server {
     })
   }
 
-  pub(crate) fn packages(&self, sort: Sort, order: Order) -> ServerResult<Vec<PackageSummary>> {
+  pub(crate) fn packages(
+    &self,
+    owner: Option<&Username>,
+    sort: Sort,
+    order: Order,
+  ) -> ServerResult<Vec<PackageSummary>> {
     let tx = self.database.begin_read()?;
+
+    let owner = owner
+      .map(|username| -> ServerResult<User> {
+        Ok(
+          tx.open_table(USERNAMES)?
+            .get(username)?
+            .context(server_error::UserNotFound)?
+            .value(),
+        )
+      })
+      .transpose()?;
 
     let directories = tx.open_table(DIRECTORIES)?;
 
@@ -1047,20 +1074,27 @@ impl Server {
       .map(|entry| {
         let (number, record) = entry?;
         let number = number.value();
-        let fingerprint = self.read_revision(record.value().head)?.package;
+        let record = record.value();
+
+        if owner.is_some() && record.owner != owner {
+          return Ok(None);
+        }
+
+        let fingerprint = self.read_revision(record.head)?.package;
 
         let totals = self
           .directory_ext(&directories, fingerprint.into())?
           .totals()
           .unwrap();
 
-        Ok(PackageSummary {
+        Ok(Some(PackageSummary {
           fingerprint,
           metadata: self.metadata(fingerprint)?,
           number,
           totals,
-        })
+        }))
       })
+      .filter_map(Result::transpose)
       .collect::<ServerResult<Vec<PackageSummary>>>()?;
 
     packages.sort_by(|a, b| SortKey::compare(a, b, sort, order));

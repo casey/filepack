@@ -14,7 +14,7 @@ use super::*;
   PartialOrd,
 )]
 #[json(string)]
-pub(crate) struct Username(String);
+pub struct Username(String);
 
 impl Username {
   pub(crate) const MAX_LEN: usize = 40;
@@ -44,6 +44,12 @@ impl FromStr for Username {
     }
 
     Ok(Self(s.into()))
+  }
+}
+
+impl PathExtractor for Username {
+  fn parameters() -> Vec<reference::Parameter> {
+    vec![reference::Parameter::Username]
   }
 }
 
