@@ -4876,6 +4876,64 @@ fn package_page_og_image() {
 }
 
 #[test]
+fn package_page_owner() {
+  let server = TestServer::new();
+
+  server.register(&passkey::Authenticator::new(b"foo"), "bar");
+
+  let fingerprint = Fingerprint(PackageBuilder::new().root.upload(&server));
+
+  server.post(format!("/api/package/{fingerprint}")).send();
+
+  let revision = server.write_revision(fingerprint, None);
+
+  server
+    .server
+    .verify_revision(
+      revision,
+      api::revision::post::Request {
+        mode: api::revision::post::Mode::New,
+      },
+      Principal::User(User(1)),
+    )
+    .unwrap();
+
+  let context = || PageContext {
+    base: None,
+    username: None,
+    users: true,
+  };
+
+  server
+    .get("/package/1")
+    .assert_response(
+      PackageHtml {
+        fingerprint,
+        identifier: PackageIdentifier::Number(1),
+        number: Some(1),
+        owner: Some("bar".parse().unwrap()),
+        revision: Some(revision),
+        revisions: Some(1),
+        ..default()
+      }
+      .page(context()),
+    )
+    .send();
+
+  server
+    .get(format!("/package/{fingerprint}"))
+    .assert_response(
+      PackageHtml {
+        fingerprint,
+        identifier: PackageIdentifier::Fingerprint(fingerprint),
+        ..default()
+      }
+      .page(context()),
+    )
+    .send();
+}
+
+#[test]
 fn package_page_renders_audio_media() {
   let server = TestServer::new();
 
@@ -5546,6 +5604,67 @@ fn private_rejects_missing_header() {
 #[test]
 fn private_requires_admin_key() {
   assert_missing_argument::<Serve>(&["--private", "--domain", "foo"], &["--admin-key <KEY>"]);
+}
+
+#[test]
+fn profile_page() {
+  let server = TestServer::new();
+
+  server.register(&passkey::Authenticator::new(b"foo"), "bar");
+
+  PackageBuilder::new().file("foo", b"foo").upload(&server);
+
+  let fingerprint = Fingerprint(
+    PackageBuilder::new()
+      .file("bar", b"bar")
+      .root
+      .upload(&server),
+  );
+
+  server.post(format!("/api/package/{fingerprint}")).send();
+
+  server
+    .server
+    .verify_revision(
+      server.write_revision(fingerprint, None),
+      api::revision::post::Request {
+        mode: api::revision::post::Mode::New,
+      },
+      Principal::User(User(1)),
+    )
+    .unwrap();
+
+  server
+    .get("/@bar")
+    .assert_response(
+      ProfileHtml {
+        order: Order::default(),
+        packages: vec![PackageSummary {
+          fingerprint,
+          metadata: None,
+          number: 2,
+          totals: Totals {
+            directories: 0,
+            directory_size: 0,
+            file_size: 3,
+            files: 1,
+          },
+        }],
+        sort: Sort::default(),
+        username: "bar".parse().unwrap(),
+      }
+      .page(PageContext {
+        base: None,
+        username: None,
+        users: true,
+      }),
+    )
+    .send();
+
+  server
+    .get("/@baz")
+    .assert_error(StatusCode::NOT_FOUND, ServerError::UserNotFound)
+    .send();
 }
 
 #[test]

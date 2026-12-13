@@ -195,6 +195,7 @@ Summary
 - [Unstable Features](unstable-features.md)
 - [Web](web.md)
   - [/](web/index.md)
+  - [/@\{username\}](web/username.md)
   - [/account](web/account.md)
   - [/account/key](web/account-key.md)
   - [/artwork/\{fingerprint\}](web/artwork-fingerprint.md)

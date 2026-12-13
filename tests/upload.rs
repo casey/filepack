@@ -617,6 +617,7 @@ fn upload_package_serves_package_html() {
       mounted: false,
       next: None,
       number: None,
+      owner: None,
       prev: None,
       parents: Vec::new(),
       revision: None,

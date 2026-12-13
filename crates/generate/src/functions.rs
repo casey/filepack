@@ -32,6 +32,7 @@ pub(crate) fn path_parameter_type(parameter: Parameter) -> &'static str {
     Parameter::RevisionHash => "[revision hash](../hex/revision.md)",
     Parameter::RevisionIdentifier => "[revision hash](../hex/revision.md) or package number",
     Parameter::String => "string",
+    Parameter::Username => "username",
   }
 }
 

@@ -1,0 +1,9 @@
+<header>
+  <h1>{{ self.username }}</h1>
+</header>
+{{ Trusted(PackageTableHtml {
+  order: self.order,
+  packages: &self.packages,
+  path: format!("/@{}", self.username),
+  sort: self.sort,
+}) }}

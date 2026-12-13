@@ -67,6 +67,7 @@ impl Route {
       package_media_route(registry),
       package_readme_route(registry),
       packages_route(registry),
+      profile_route(registry),
       readme_route(registry),
       register_route(registry),
       register_form_route(registry),
@@ -425,7 +426,7 @@ pub(crate) async fn home(context: PageContext, server: ServerExtension) -> PageR
   block_in_place(|| {
     Ok(
       HomeHtml {
-        packages: server.packages(Sort::Title, Order::Ascending)?,
+        packages: server.packages(None, Sort::Title, Order::Ascending)?,
       }
       .page(context),
     )
@@ -916,8 +917,34 @@ pub(crate) async fn packages(
     Ok(
       PackagesHtml {
         order,
-        packages: server.packages(sort, order)?,
+        packages: server.packages(None, sort, order)?,
         sort,
+      }
+      .page(context),
+    )
+  })
+}
+
+/// Display user profile.
+///
+/// `username`: Username.
+#[route(GET, "/@{username}")]
+pub(crate) async fn profile(
+  context: PageContext,
+  server: ServerExtension,
+  Path(username): Path<Username>,
+  query: Query<PackagesQuery>,
+) -> PageResult<ProfileHtml> {
+  let order = query.order.unwrap_or_default();
+  let sort = query.sort.unwrap_or_default();
+
+  block_in_place(|| {
+    Ok(
+      ProfileHtml {
+        order,
+        packages: server.packages(Some(&username), sort, order)?,
+        sort,
+        username,
       }
       .page(context),
     )

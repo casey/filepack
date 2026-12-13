@@ -14,4 +14,5 @@ pub enum Parameter {
   RevisionHash,
   RevisionIdentifier,
   String,
+  Username,
 }

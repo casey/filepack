@@ -10,6 +10,7 @@ pub(crate) enum Icon {
   Help,
   Logout,
   PersonFill,
+  SettingsFill,
 }
 
 impl Icon {

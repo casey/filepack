@@ -30,7 +30,7 @@ use {
   server::{Login, MediaItemResource, Mount, Principal, Resolved, Resource},
   templates::{
     AccountHtml, DirectoryHtml, ErrorHtml, FilesHtml, HistoryHtml, HomeHtml, ItemHtml, KeyHtml,
-    LoginHtml, MediaHtml, PackageHtml, PackageTextHtml, PackagesHtml, RegisterHtml,
+    LoginHtml, MediaHtml, PackageHtml, PackageTextHtml, PackagesHtml, ProfileHtml, RegisterHtml,
   },
   tokio::{net::TcpListener, runtime, task::block_in_place},
   tower_http::set_header::SetResponseHeaderLayer,
