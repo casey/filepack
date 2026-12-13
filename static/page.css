@@ -337,8 +337,15 @@ body > header > nav {
 
   a {
     align-items: center;
+    color: var(--muted);
     display: flex;
     gap: var(--space-1);
+    text-decoration: none;
+    transition: color var(--duration);
+
+    &:hover {
+      color: var(--text);
+    }
   }
 }
 
