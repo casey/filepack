@@ -106,12 +106,12 @@ features = ["blocking", "charset", "http2", "rustls-no-provider", "system-proxy"
 [dependencies.rustls]
 version = "0.23.40"
 default-features = false
-features = ["logging", "ring", "std", "tls12"]
+features = ["aws_lc_rs", "logging", "std", "tls12"]
 
 [dependencies.rustls-acme]
 version = "0.15.2"
 default-features = false
-features = ["axum", "ring", "tls12", "webpki-roots"]
+features = ["aws-lc-rs", "axum", "tls12", "webpki-roots"]
 
 [dev-dependencies]
 ed25519-dalek = { version = "3.0.0", features = ["digest", "hazmat"] }

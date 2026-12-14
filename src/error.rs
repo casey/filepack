@@ -544,7 +544,7 @@ pub enum Error {
     backtrace: Option<Backtrace>,
     status: String,
   },
-  #[snafu(display("failed to install rustls ring crypto provider"))]
+  #[snafu(display("failed to install rustls aws-lc-rs crypto provider"))]
   RustlsProvider { backtrace: Option<Backtrace> },
   #[snafu(display("server failed"))]
   Serve {
