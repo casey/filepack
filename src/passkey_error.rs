@@ -2,7 +2,7 @@ use super::*;
 
 #[derive(Debug, Snafu)]
 #[snafu(context(suffix(false)), visibility(pub(crate)))]
-pub(crate) enum PasskeyError {
+pub enum PasskeyError {
   #[snafu(display("passkey algorithm {algorithm} not supported"))]
   Algorithm { algorithm: i64 },
   #[snafu(display("invalid passkey challenge"))]

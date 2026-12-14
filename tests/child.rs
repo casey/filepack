@@ -32,6 +32,36 @@ impl Child {
   }
 
   #[track_caller]
+  pub(crate) fn register(&self, username: &str, label: &str) {
+    let (child, _test) = Test::new()
+      .args(["invite", "--server", &self.address(), label])
+      .spawn()
+      .take();
+
+    let output = child.wait_with_output().unwrap();
+
+    assert!(output.status.success());
+
+    let url = String::from_utf8(output.stdout).unwrap();
+
+    let invite = url.trim().rsplit_once('/').unwrap().1;
+
+    Request::new(self, Method::POST, format!("/register/{invite}"))
+      .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+      .body(
+        url::form_urlencoded::Serializer::new(String::new())
+          .append_pair(
+            "credential",
+            &passkey::Authenticator::new(username.as_bytes()).registration(),
+          )
+          .append_pair("username", username)
+          .finish(),
+      )
+      .status(StatusCode::SEE_OTHER)
+      .send();
+  }
+
+  #[track_caller]
   pub(crate) fn success(mut self) -> Test {
     let (child, test) = self.take();
 

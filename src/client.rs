@@ -207,6 +207,10 @@ impl Client {
     self.server.join(path).unwrap()
   }
 
+  pub(crate) fn users(&self) -> Result<BTreeMap<Username, api::users::User>> {
+    Ok(self.get("api/users")?.deco::<api::users::Response>()?.users)
+  }
+
   pub(crate) fn verify_directory(&self, hash: Hash) -> Result {
     self.post(&format!("api/directory/{hash}"))?;
     Ok(())

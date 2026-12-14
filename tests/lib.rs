@@ -10,6 +10,7 @@ use {
     Fingerprint, FlacBuilder, Hash, Loader, MagicType, Manifest, Metadata, Mp3Builder, Mp4Builder,
     NonEmptyOrderedSet, OptionExt, PackageIdentifier, Page, PageContext, PngBuilder, PrivateKey,
     PublicKey, Reference, Revision, ServerState, State, Totals, api, gradient, gradient_alpha, hex,
+    passkey,
     templates::{DirectoryHtml, PackageHtml},
   },
   image::{DynamicImage, ImageFormat},
@@ -85,6 +86,7 @@ mod test;
 mod unsign;
 mod update;
 mod upload;
+mod users;
 mod verify;
 
 const EMPTY_HASH: &str = "hash1af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262";

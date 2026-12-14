@@ -30,6 +30,7 @@ mod state;
 mod unsign;
 mod update;
 mod upload;
+mod users;
 mod verify;
 
 const AUTH_HELP: &str = "Authenticate with key <KEY>";
@@ -54,9 +55,9 @@ pub(crate) enum Subcommand {
   Contains(contains::Contains),
   #[command(about = "Create manifest")]
   Create(create::Create),
-  #[command(about = "Delete package from a Filepack server")]
+  #[command(about = "Delete package from a server")]
   Delete(delete::Delete),
-  #[command(about = "Download package or file from a Filepack server")]
+  #[command(about = "Download package or file from a server")]
   Download(download::Download),
   #[command(about = "List manifest files")]
   Files(files::Files),
@@ -64,13 +65,13 @@ pub(crate) enum Subcommand {
   Fingerprint(fingerprint::Fingerprint),
   #[command(about = "Forget server")]
   Forget(forget::Forget),
-  #[command(about = "Delete unreferenced data on a Filepack server")]
+  #[command(about = "Delete unreferenced data on a server")]
   Gc(gc::Gc),
   #[command(about = "Print file hash")]
   Hash(hash::Hash),
   #[command(about = "Print configuration")]
   Info,
-  #[command(about = "Create invite to a Filepack server")]
+  #[command(about = "Create invite to a server")]
   Invite(invite::Invite),
   #[command(about = "Print public key")]
   Key(key::Key),
@@ -90,7 +91,7 @@ pub(crate) enum Subcommand {
   Reference,
   #[command(about = "Print package revision hash")]
   Revision(revision::Revision),
-  #[command(about = "Start Filepack server")]
+  #[command(about = "Start server")]
   Serve(serve::Serve),
   #[command(about = "Sign manifest")]
   Sign(sign::Sign),
@@ -104,8 +105,10 @@ pub(crate) enum Subcommand {
   Unsign(unsign::Unsign),
   #[command(about = "Update manifest")]
   Update(update::Update),
-  #[command(about = "Upload package or file to a Filepack server")]
+  #[command(about = "Upload package or file to a server")]
   Upload(upload::Upload),
+  #[command(about = "List server users")]
+  Users(users::Users),
   #[command(about = "Verify manifest")]
   Verify(verify::Verify),
 }
@@ -143,6 +146,7 @@ impl Name {
       Self::Unsign => unsign::Input::io_schema(registry),
       Self::Update => update::Input::io_schema(registry),
       Self::Upload => upload::Input::io_schema(registry),
+      Self::Users => users::Input::io_schema(registry),
       Self::Verify => verify::Input::io_schema(registry),
     }
   }
@@ -179,6 +183,7 @@ impl Name {
       Self::Unsign => unsign::Output::io_schema(registry),
       Self::Update => update::Output::io_schema(registry),
       Self::Upload => upload::Output::io_schema(registry),
+      Self::Users => users::Output::io_schema(registry),
       Self::Verify => verify::Output::io_schema(registry),
     }
   }
@@ -217,6 +222,7 @@ impl Subcommand {
       Self::Unsign(unsign) => unsign.run(options),
       Self::Update(update) => update.run(options),
       Self::Upload(upload) => upload.run(options),
+      Self::Users(users) => users.run(options),
       Self::Verify(verify) => verify.run(options),
     }
   }

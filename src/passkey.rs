@@ -1,15 +1,12 @@
 use super::*;
 
+pub use self::{authenticator::Authenticator, challenge::Challenge};
+
 pub(crate) use self::{
-  assertion::Assertion, challenge::Challenge, credential_id::CredentialId,
-  credential_key::CredentialKey,
+  assertion::Assertion, credential_id::CredentialId, credential_key::CredentialKey,
 };
 
-#[cfg(test)]
-pub(crate) use self::authenticator::Authenticator;
-
 mod assertion;
-#[cfg(test)]
 mod authenticator;
 mod challenge;
 mod credential_id;

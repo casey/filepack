@@ -70,6 +70,12 @@ access the server.
 Users may add a public key to their account on `/account`, which can then be
 used to upload packages using `filepack upload`.
 
+Users may be listed with:
+
+```sh
+filepack users --auth <KEY> --server <SERVER>
+```
+
 Cross-Origin Requests
 ---------------------
 
