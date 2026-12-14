@@ -37,6 +37,7 @@ impl Route {
       artwork_thumbnail_route(registry),
       challenge_route(registry),
       colophon_route(registry),
+      copyright_route(registry),
       directory_route(registry),
       favicon_route(registry),
       file_route(registry),
@@ -345,6 +346,24 @@ pub(crate) async fn colophon(
         .range(range),
     )
   })
+}
+
+/// Display copyright notice.
+#[route(GET, "/copyright")]
+pub(crate) async fn copyright(
+  _: Public,
+  context: PageContext,
+  server_config: ServerConfigExtension,
+) -> PageResult<CopyrightHtml> {
+  Ok(
+    CopyrightHtml {
+      text: server_config
+        .copyright
+        .clone()
+        .context(server_error::PageNotFound)?,
+    }
+    .page(context),
+  )
 }
 
 /// Display entries of directory with `hash`.

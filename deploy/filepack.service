@@ -16,6 +16,7 @@ ExecStart=/usr/local/bin/filepack \
   --address :: \
   --acme-contact mailto:casey@rodarmor.com \
   --admin-key public1475c817831f46c25109908a081cf091bb127e0ea47dba3829a3da003dbec0b2c \
+  --copyright /etc/filepack/copyright.txt \
   --domain filepack.com \
   --http \
   --https \

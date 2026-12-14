@@ -1,6 +1,29 @@
 use super::*;
 
 #[test]
+fn copyright() {
+  let server = Test::new()
+    .write("copyright.txt", "foo")
+    .ready_address()
+    .args([
+      "serve",
+      "--address",
+      "127.0.0.1",
+      "--http-port",
+      "0",
+      "--copyright",
+      "copyright.txt",
+    ])
+    .spawn();
+
+  let body = server.get("/copyright").send();
+
+  assert!(str::from_utf8(&body).unwrap().contains("<pre>\nfoo</pre>"));
+
+  server.terminate().success();
+}
+
+#[test]
 fn http1_is_supported() {
   let server = Test::new().serve().spawn();
 

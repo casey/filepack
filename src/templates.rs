@@ -3,14 +3,15 @@ use super::*;
 pub use self::{directory::DirectoryHtml, package::PackageHtml};
 
 pub(crate) use self::{
-  account::AccountHtml, directory_table::DirectoryTableHtml, error::ErrorHtml, files::FilesHtml,
-  footer::FooterHtml, history::HistoryHtml, home::HomeHtml, info::InfoHtml, item::ItemHtml,
-  key::KeyHtml, login::LoginHtml, media::MediaHtml, package_table::PackageTableHtml,
-  package_text::PackageTextHtml, packages::PackagesHtml, page::PageHtml, profile::ProfileHtml,
-  register::RegisterHtml,
+  account::AccountHtml, copyright::CopyrightHtml, directory_table::DirectoryTableHtml,
+  error::ErrorHtml, files::FilesHtml, footer::FooterHtml, history::HistoryHtml, home::HomeHtml,
+  info::InfoHtml, item::ItemHtml, key::KeyHtml, login::LoginHtml, media::MediaHtml,
+  package_table::PackageTableHtml, package_text::PackageTextHtml, packages::PackagesHtml,
+  page::PageHtml, profile::ProfileHtml, register::RegisterHtml,
 };
 
 mod account;
+mod copyright;
 mod directory;
 mod directory_table;
 mod error;

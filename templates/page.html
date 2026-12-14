@@ -64,6 +64,11 @@
     <main>
       {{ Trusted(&self.content) }}
     </main>
+%% if self.context.copyright && self.content.copyright() {
+    <footer>
+      <a href=/copyright>Copyright</a>
+    </footer>
+%% }
     <div id=shortcuts popover>
       <dl>
 %% for shortcut in self.shortcuts() {

@@ -64,6 +64,9 @@ install --backup /home/build/filepack/target/release/filepack /usr/local/bin/fil
 
 id --user filepack || useradd --system filepack
 
+mkdir -p /etc/filepack
+cp deploy/copyright.txt /etc/filepack
+
 cp deploy/filepack.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable filepack

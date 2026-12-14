@@ -395,3 +395,13 @@ mounts.
 
 This book is served as a web package, mounted at
 [filepack.com/book/](https://filepack.com/book/).
+
+Copyright
+---------
+
+The `--copyright` option can be used to display a copyright notice at the bottom
+of the home, login, and registration pages:
+
+```sh
+filepack serve --copyright copyright.txt
+```
