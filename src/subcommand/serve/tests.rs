@@ -366,6 +366,7 @@ impl TestServer {
 
   fn builder() -> TestServerBuilder {
     TestServerBuilder {
+      copyright: None,
       domains: HashSet::new(),
       mounts: Vec::new(),
       read_config: ReadConfig::Public,
@@ -472,6 +473,7 @@ impl TestServer {
 }
 
 struct TestServerBuilder {
+  copyright: Option<String>,
   domains: HashSet<Domain>,
   mounts: Vec<Mount>,
   read_config: ReadConfig,
@@ -492,6 +494,7 @@ impl TestServerBuilder {
       Arc::new(self.read_config),
       Arc::new(RedirectConfig::Disabled),
       Arc::new(ServerConfig {
+        copyright: self.copyright,
         domains: self.domains,
         mounts: self.mounts,
         url: self.url,
@@ -506,6 +509,11 @@ impl TestServerBuilder {
       server,
       tempdir,
     }
+  }
+
+  fn copyright(mut self, copyright: &str) -> Self {
+    self.copyright = Some(copyright.into());
+    self
   }
 
   fn domain(mut self, domain: &str) -> Self {
@@ -578,6 +586,7 @@ fn account_key_sets_key() {
       }
       .page(PageContext {
         base: None,
+        copyright: false,
         username: Some("bar".parse().unwrap()),
         users: true,
       }),
@@ -1185,6 +1194,81 @@ fn colophon_response() {
     )
     .assert_header(header::CONTENT_TYPE, "text/plain;charset=utf-8")
     .assert_body("bar")
+    .send();
+}
+
+#[test]
+fn copyright_home() {
+  TestServer::builder()
+    .copyright("foo")
+    .build()
+    .get("/")
+    .assert_response(
+      HomeHtml {
+        packages: Vec::new(),
+      }
+      .page(PageContext {
+        base: None,
+        copyright: true,
+        username: None,
+        users: false,
+      }),
+    )
+    .send();
+}
+
+#[test]
+fn copyright_not_found() {
+  TestServer::new()
+    .get("/copyright")
+    .assert_error(StatusCode::NOT_FOUND, ServerError::PageNotFound)
+    .send();
+}
+
+#[test]
+fn copyright_private() {
+  let url = "https://foo".parse::<Url>().unwrap();
+
+  let server = TestServer::builder()
+    .copyright("bar")
+    .read_config(ReadConfig::Private {
+      domain: "filepack.example".parse().unwrap(),
+      key: PrivateKey::generate().public_key(),
+    })
+    .url(url.clone())
+    .build();
+
+  let context = || PageContext {
+    base: Some(url.clone()),
+    copyright: true,
+    username: None,
+    users: false,
+  };
+
+  server
+    .get("/copyright")
+    .assert_response(CopyrightHtml { text: "bar".into() }.page(context()))
+    .send();
+
+  server
+    .get("/login")
+    .assert_response(LoginHtml.page(context()))
+    .send();
+
+  let invite = server
+    .server
+    .create_invite(&"baz".parse().unwrap())
+    .unwrap();
+
+  server
+    .get(format!("/register/{invite}"))
+    .assert_response(
+      RegisterHtml {
+        invite,
+        options: Passkey::options(invite, &url),
+      }
+      .page(context()),
+    )
     .send();
 }
 
@@ -2866,6 +2950,7 @@ fn logged_out() {
     .get("/files")
     .assert_response(FilesHtml { files: Vec::new() }.page(PageContext {
       base: None,
+      copyright: false,
       username: None,
       users: true,
     }))
@@ -2892,6 +2977,7 @@ fn login() {
     .get("/login")
     .assert_response(LoginHtml.page(PageContext {
       base: Some(url.clone()),
+      copyright: false,
       username: None,
       users: true,
     }))
@@ -4868,6 +4954,7 @@ fn package_page_og_image() {
       }
       .page(PageContext {
         base: Some(url),
+        copyright: false,
         username: None,
         users: false,
       }),
@@ -4900,6 +4987,7 @@ fn package_page_owner() {
 
   let context = || PageContext {
     base: None,
+    copyright: false,
     username: None,
     users: true,
   };
@@ -5484,6 +5572,7 @@ fn private_accepts_session_for_safe_methods() {
     .header(header::COOKIE, &cookie)
     .assert_response(FilesHtml { files: Vec::new() }.page(PageContext {
       base: None,
+      copyright: false,
       username: Some("bar".parse().unwrap()),
       users: true,
     }))
@@ -5655,6 +5744,7 @@ fn profile_page() {
       }
       .page(PageContext {
         base: None,
+        copyright: false,
         username: None,
         users: true,
       }),
@@ -5927,6 +6017,7 @@ fn register_page() {
       }
       .page(PageContext {
         base: Some(url),
+        copyright: false,
         username: None,
         users: false,
       }),
@@ -6171,7 +6262,7 @@ fn server_config() {
   #[track_caller]
   fn case(serve: Serve, url: Option<&str>) {
     assert_eq!(
-      serve.server_config().url,
+      serve.server_config().unwrap().url,
       url.map(|url| url.parse().unwrap()),
     );
   }
@@ -6206,6 +6297,7 @@ fn server_config() {
       ..Serve::default()
     }
     .server_config()
+    .unwrap()
     .mounts,
     vec![mount],
   );

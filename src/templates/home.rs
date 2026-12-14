@@ -66,6 +66,10 @@ impl HomeHtml {
 }
 
 impl Page for HomeHtml {
+  fn copyright(&self) -> bool {
+    true
+  }
+
   fn stylesheet(&self) -> Option<&'static str> {
     Some("/static/home.css")
   }

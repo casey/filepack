@@ -4,6 +4,10 @@ use super::*;
 pub(crate) struct LoginHtml;
 
 impl Page for LoginHtml {
+  fn copyright(&self) -> bool {
+    true
+  }
+
   fn script(&self) -> Option<&'static str> {
     Some("/static/login.js")
   }

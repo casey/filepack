@@ -5,6 +5,10 @@ pub trait Page: Display + Sized {
     None
   }
 
+  fn copyright(&self) -> bool {
+    false
+  }
+
   fn json(&self) -> Option<&serde_json::Value> {
     None
   }

@@ -8,6 +8,7 @@ use {
 #[derive(Default)]
 pub struct PageContext {
   pub(crate) base: Option<Url>,
+  pub(crate) copyright: bool,
   pub(crate) username: Option<Username>,
   pub(crate) users: bool,
 }
@@ -22,13 +23,11 @@ impl<S: Send + Sync> FromRequestParts<S> for PageContext {
   type Rejection = !;
 
   async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, !> {
+    let server_config = parts.extensions.get::<Arc<ServerConfig>>().unwrap();
+
     Ok(Self {
-      base: parts
-        .extensions
-        .get::<Arc<ServerConfig>>()
-        .unwrap()
-        .url
-        .clone(),
+      base: server_config.url.clone(),
+      copyright: server_config.copyright.is_some(),
       username: parts
         .extensions
         .get::<Login>()

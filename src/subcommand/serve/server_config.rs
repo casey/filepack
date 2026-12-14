@@ -1,6 +1,7 @@
 use super::*;
 
 pub(crate) struct ServerConfig {
+  pub(crate) copyright: Option<String>,
   pub(crate) domains: HashSet<Domain>,
   pub(crate) mounts: Vec<Mount>,
   pub(crate) url: Option<Url>,
@@ -40,6 +41,7 @@ mod tests {
     fn case(url: Option<&str>, expected: bool) {
       assert_eq!(
         ServerConfig {
+          copyright: None,
           domains: HashSet::new(),
           mounts: Vec::new(),
           url: url.map(|url| url.parse().unwrap()),

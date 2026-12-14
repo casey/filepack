@@ -195,6 +195,21 @@ h1, h2 {
   margin-block: var(--space-4) var(--space-2);
 }
 
+body > footer {
+  font-size: 0.875em;
+  text-align: center;
+
+  a {
+    color: var(--muted);
+    text-decoration: none;
+    transition: color var(--duration);
+
+    &:hover {
+      color: var(--text);
+    }
+  }
+}
+
 body > header {
   background-color: var(--surface);
 }

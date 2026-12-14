@@ -23,6 +23,7 @@ serve: build
     serve \
     --address 127.0.0.1 \
     --admin-key master \
+    --copyright deploy/copyright.txt \
     --domain localhost \
     --http-port 8000
 

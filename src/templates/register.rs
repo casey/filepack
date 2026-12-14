@@ -7,6 +7,10 @@ pub(crate) struct RegisterHtml {
 }
 
 impl Page for RegisterHtml {
+  fn copyright(&self) -> bool {
+    true
+  }
+
   fn json(&self) -> Option<&serde_json::Value> {
     Some(&self.options)
   }

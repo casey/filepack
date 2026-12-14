@@ -142,6 +142,84 @@ mod tests {
   }
 
   #[test]
+  fn copyright() {
+    struct CopyrightPage;
+
+    impl Display for CopyrightPage {
+      fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        write!(f, "bar")
+      }
+    }
+
+    impl Page for CopyrightPage {
+      fn copyright(&self) -> bool {
+        true
+      }
+
+      fn title(&self) -> String {
+        "copyright".into()
+      }
+    }
+
+    assert_eq!(
+      CopyrightPage
+        .page(PageContext {
+          base: None,
+          copyright: true,
+          username: None,
+          users: false,
+        })
+        .to_string(),
+      unindent(
+        "
+          <!doctype html>
+          <html lang=en>
+            <head>
+              <meta charset=utf-8>
+              <meta name=viewport content='width=device-width,initial-scale=1.0'>
+              <title>copyright</title>
+              <meta name=description content='Filepack package server'>
+              <meta name=google content=notranslate>
+              <meta name=theme-color content=#dfa66c>
+              <meta property=og:site_name content=Filepack>
+              <meta property=og:title content='copyright'>
+              <meta property=og:type content=website>
+              <link href=/static/page.css rel=stylesheet>
+              <script src=/static/page.js type=module></script>
+            </head>
+            <body>
+              <header>
+                <nav>
+                  <div>
+                    <a href=/>Filepack</a>
+                    <a href=/packages>Packages</a>
+                    <a href=https://filepack.com/book>Book</a>
+                  </div>
+                  <div>
+                    <a href=https://github.com/casey/filepack>GitHub</a>
+                    <button aria-label='Keyboard shortcuts' popovertarget=shortcuts title='Keyboard shortcuts'><svg aria-hidden=true><use href=/static/icons.svg#help></use></svg></button>
+                  </div>
+                </nav>
+              </header>
+              <main>
+                bar
+              </main>
+              <footer>
+                <a href=/copyright>Copyright</a>
+              </footer>
+              <div id=shortcuts popover>
+                <dl>
+                  <div><dt><kbd>?</kbd></dt><dd>toggle shortcuts</dd></div>
+                </dl>
+              </div>
+            </body>
+          </html>
+        "
+      ),
+    );
+  }
+
+  #[test]
   fn json() {
     struct JsonPage(serde_json::Value);
 
@@ -216,6 +294,7 @@ mod tests {
       ClassPage
         .page(PageContext {
           base: None,
+          copyright: false,
           username: Some("baz".parse().unwrap()),
           users: true,
         })
@@ -279,6 +358,7 @@ mod tests {
       ClassPage
         .page(PageContext {
           base: None,
+          copyright: false,
           username: None,
           users: true,
         })
@@ -459,6 +539,7 @@ mod tests {
       ImagePage
         .page(PageContext {
           base: Some("https://example.com".parse().unwrap()),
+          copyright: false,
           username: None,
           users: false,
         })

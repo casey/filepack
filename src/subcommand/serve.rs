@@ -29,8 +29,9 @@ use {
   },
   server::{Login, MediaItemResource, Mount, Principal, Resolved, Resource},
   templates::{
-    AccountHtml, DirectoryHtml, ErrorHtml, FilesHtml, HistoryHtml, HomeHtml, ItemHtml, KeyHtml,
-    LoginHtml, MediaHtml, PackageHtml, PackageTextHtml, PackagesHtml, ProfileHtml, RegisterHtml,
+    AccountHtml, CopyrightHtml, DirectoryHtml, ErrorHtml, FilesHtml, HistoryHtml, HomeHtml,
+    ItemHtml, KeyHtml, LoginHtml, MediaHtml, PackageHtml, PackageTextHtml, PackagesHtml,
+    ProfileHtml, RegisterHtml,
   },
   tokio::{net::TcpListener, runtime, task::block_in_place},
   tower_http::set_header::SetResponseHeaderLayer,
@@ -121,6 +122,13 @@ pub(crate) struct Serve {
     value_name = "KEY"
   )]
   admin_key: Option<KeyIdentifier>,
+  #[arg(
+    help = "Display copyright notice at <PATH>",
+    long,
+    value_hint = ValueHint::FilePath,
+    value_name = "PATH",
+  )]
+  copyright: Option<Utf8PathBuf>,
   #[arg(
     help = "Use <DOMAIN> as canonical domain: request ACME TLS certificates for it, accept \
             authentication tokens scoped to it, and redirect to it",
@@ -806,7 +814,7 @@ impl Serve {
       server,
       Arc::new(read_config),
       Arc::new(redirect_config),
-      self.server_config(),
+      self.server_config()?,
       Arc::new(write_config),
     );
 
@@ -877,12 +885,17 @@ impl Serve {
     Ok(server.handle(handle))
   }
 
-  fn server_config(&self) -> Arc<ServerConfig> {
-    Arc::new(ServerConfig {
+  fn server_config(&self) -> Result<Arc<ServerConfig>> {
+    Ok(Arc::new(ServerConfig {
+      copyright: self
+        .copyright
+        .as_ref()
+        .map(filesystem::read_to_string)
+        .transpose()?,
       domains: self.domains().into_iter().collect(),
       mounts: self.mounts.clone(),
       url: self.domain.as_ref().map(|_| self.redirect_url()),
-    })
+    }))
   }
 
   async fn session_layer(
@@ -986,6 +999,7 @@ impl Default for Serve {
       acme_directory: LETS_ENCRYPT_PRODUCTION_DIRECTORY.parse().unwrap(),
       address: Ipv4Addr::LOCALHOST.into(),
       admin_key: None,
+      copyright: None,
       domain: None,
       http: false,
       http_port: None,
