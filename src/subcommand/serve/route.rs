@@ -29,6 +29,7 @@ impl Route {
       api_packages_route(registry),
       api_revision_route(registry),
       api_upload_file_route(registry),
+      api_users_route(registry),
       api_verify_directory_route(registry),
       api_verify_package_route(registry),
       api_verify_revision_route(registry),
@@ -175,7 +176,7 @@ pub(crate) async fn api_number(
   block_in_place(|| Ok(DecoResponse(server.head(number)?)))
 }
 
-/// List all package numbers.
+/// List package numbers.
 #[route(GET, "/api/numbers")]
 pub(crate) async fn api_numbers(
   server: ServerExtension,
@@ -204,7 +205,7 @@ pub(crate) async fn api_package(
   })
 }
 
-/// List all package fingerprints.
+/// List package fingerprints.
 #[route(GET, "/api/packages")]
 pub(crate) async fn api_packages(
   server: ServerExtension,
@@ -238,6 +239,19 @@ pub(crate) async fn api_upload_file(
   body: Body,
 ) -> ServerResult {
   server.write_file(*hash, body).await
+}
+
+/// List users.
+#[route(GET, "/api/users")]
+pub(crate) async fn api_users(
+  _: Admin,
+  server: ServerExtension,
+) -> ServerResult<DecoResponse<api::users::Response>> {
+  block_in_place(|| {
+    Ok(DecoResponse(api::users::Response {
+      users: server.users()?,
+    }))
+  })
 }
 
 /// Verify uploaded directory with `hash`.
@@ -1090,7 +1104,7 @@ mod tests {
 
     assert_eq!(
       api_numbers_route(&mut schemas).endpoint.description,
-      "List all package numbers.",
+      "List package numbers.",
     );
 
     assert!(api_file_route(&mut schemas).endpoint.range);

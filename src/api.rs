@@ -177,3 +177,26 @@ pub mod revision {
     }
   }
 }
+
+pub(crate) mod users {
+  use super::*;
+
+  /// Response body of `GET /api/users`.
+  #[derive(Default, Encode, Decode)]
+  pub(crate) struct Response {
+    /// Users by username.
+    #[n(1)]
+    pub(crate) users: BTreeMap<Username, User>,
+  }
+
+  /// User account.
+  #[derive(Debug, Decode, Encode, Json, PartialEq, Serialize)]
+  pub(crate) struct User {
+    /// User ID.
+    #[n(1)]
+    pub(crate) id: u64,
+    /// Label of the invite redeemed to create the account.
+    #[n(2)]
+    pub(crate) invite: Line,
+  }
+}

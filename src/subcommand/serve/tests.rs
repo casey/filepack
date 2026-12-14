@@ -694,10 +694,13 @@ fn admin_routes_reject_user_token() {
 
   server.server.set_key(User(1), key.public_key()).unwrap();
 
-  for path in ["/api/gc", "/api/invite"] {
-    server
-      .post(path)
-      .token(Claims::sign(&key, "filepack.example", &Method::POST, path).unwrap())
+  for (method, path) in [
+    (Method::POST, "/api/gc"),
+    (Method::POST, "/api/invite"),
+    (Method::GET, "/api/users"),
+  ] {
+    TestRequestBuilder::new(method.clone(), path, server.router.clone())
+      .token(Claims::sign(&key, "filepack.example", &method, path).unwrap())
       .status(StatusCode::FORBIDDEN)
       .assert_body("admin key required")
       .send();
@@ -882,6 +885,41 @@ fn api_revision_not_found() {
     .get(format!("/api/revision/{revision}"))
     .status(StatusCode::NOT_FOUND)
     .assert_body(format!("revision {revision} not found"))
+    .send();
+}
+
+#[test]
+fn api_users_returns_users() {
+  let server = TestServer::new();
+
+  let invite = server
+    .server
+    .create_invite(&"foo".parse().unwrap())
+    .unwrap();
+
+  server
+    .server
+    .redeem_invite(
+      invite,
+      &passkey::Authenticator::new(b"bar").passkey(),
+      &"baz".parse().unwrap(),
+    )
+    .unwrap();
+
+  server
+    .get("/api/users")
+    .assert_body(
+      api::users::Response {
+        users: BTreeMap::from([(
+          "baz".parse().unwrap(),
+          api::users::User {
+            id: 1,
+            invite: "foo".parse().unwrap(),
+          },
+        )]),
+      }
+      .encode_to_vec(),
+    )
     .send();
 }
 

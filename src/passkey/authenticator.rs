@@ -9,7 +9,7 @@ use {
   },
 };
 
-pub(crate) struct Authenticator {
+pub struct Authenticator {
   id: Vec<u8>,
   key: Key,
   rng: SystemRandom,
@@ -21,7 +21,7 @@ enum Key {
 }
 
 impl Authenticator {
-  pub(crate) fn assertion(
+  pub fn assertion(
     &self,
     challenge: &Challenge,
     flags: u8,
@@ -54,7 +54,7 @@ impl Authenticator {
     .to_string()
   }
 
-  pub(crate) fn login(&self, challenge: &Challenge, url: &Url) -> String {
+  pub fn login(&self, challenge: &Challenge, url: &Url) -> String {
     self.assertion(
       challenge,
       Assertion::VERIFIED,
@@ -64,7 +64,7 @@ impl Authenticator {
     )
   }
 
-  pub(crate) fn new(id: &[u8]) -> Self {
+  pub fn new(id: &[u8]) -> Self {
     let rng = SystemRandom::new();
 
     let pkcs8 = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &rng).unwrap();
@@ -92,7 +92,7 @@ impl Authenticator {
     }
   }
 
-  pub(crate) fn registration(&self) -> String {
+  pub fn registration(&self) -> String {
     let (algorithm, key) = match self.passkey().key {
       CredentialKey::Es256 { key } => (-7, [&Passkey::ES256_SPKI_PREFIX[..], &key].concat()),
       CredentialKey::Rs256 { key } => (-257, [&Passkey::RS256_SPKI_PREFIX[..], &key].concat()),
@@ -108,7 +108,7 @@ impl Authenticator {
     .to_string()
   }
 
-  pub(crate) fn rs256(id: &[u8]) -> Self {
+  pub fn rs256(id: &[u8]) -> Self {
     Self {
       id: id.into(),
       key: Key::Rs256(RsaKeyPair::from_pkcs8(include_bytes!("authenticator.p8")).unwrap()),

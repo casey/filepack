@@ -491,7 +491,7 @@ mod package_text;
 mod packager;
 mod page;
 mod page_context;
-mod passkey;
+pub mod passkey;
 mod passkey_error;
 mod path_error;
 mod path_extractor;

@@ -12,6 +12,7 @@ use super::*;
   Ord,
   PartialEq,
   PartialOrd,
+  SerializeDisplay,
 )]
 #[json(string)]
 pub struct Username(String);

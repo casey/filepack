@@ -1,7 +1,7 @@
 use super::*;
 
 #[derive(Clone, Copy, Debug, DeserializeFromStr, PartialEq)]
-pub(crate) struct Challenge([u8; Self::LEN]);
+pub struct Challenge([u8; Self::LEN]);
 
 impl Challenge {
   const LEN: usize = 16;

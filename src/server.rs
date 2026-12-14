@@ -1372,6 +1372,26 @@ impl Server {
     )
   }
 
+  pub(crate) fn users(&self) -> ServerResult<BTreeMap<Username, api::users::User>> {
+    self
+      .database
+      .begin_read()?
+      .open_table(USERS)?
+      .iter()?
+      .map(|entry| {
+        let (user, record) = entry?;
+        let record = record.value();
+        Ok((
+          record.username,
+          api::users::User {
+            id: user.value().0,
+            invite: record.invite,
+          },
+        ))
+      })
+      .collect()
+  }
+
   fn verified_package_file(
     &self,
     fingerprint: Fingerprint,
