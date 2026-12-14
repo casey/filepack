@@ -170,3 +170,19 @@ invite: build
     --auth master \
     --server localhost:8000 \
     `shuf -n1 /usr/share/dict/words`
+
+create-podman-machine:
+  podman machine init --cpus 8 --memory 16384 --now
+
+delete-podman-machine:
+  podman machine stop
+  podman machine rm
+
+update-flake-lock:
+  podman run \
+    --env 'NIX_CONFIG=experimental-features = nix-command flakes' \
+    --rm \
+    --volume {{ justfile_directory() }}:/src \
+    --workdir /src \
+    docker.io/nixos/nix \
+    sh -c 'git config --global --add safe.directory /src && nix flake update'
