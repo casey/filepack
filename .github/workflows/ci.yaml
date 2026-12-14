@@ -101,3 +101,21 @@ jobs:
 
     - name: Test
       run: cargo test --workspace
+
+  nix:
+    runs-on: ubuntu-latest
+
+    env:
+      NIX_CONFIG: experimental-features = nix-command flakes
+
+    steps:
+    - uses: actions/checkout@v7.0.1
+
+    - name: Install Nix
+      run: |
+        curl --fail --location --silent --show-error https://nixos.org/nix/install \
+          | sh -s -- --daemon --yes
+        echo /nix/var/nix/profiles/default/bin >> $GITHUB_PATH
+
+    - name: Check Flake
+      run: nix flake check --no-update-lock-file --print-build-logs

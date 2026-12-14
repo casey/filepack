@@ -23,6 +23,7 @@ edition.workspace = true
 homepage.workspace = true
 license.workspace = true
 repository.workspace = true
+rust-version.workspace = true
 
 [workspace]
 members = [".", "crates/*"]
@@ -33,6 +34,7 @@ edition = "2024"
 homepage = "https://filepack.com"
 license = "CC0-1.0"
 repository = "https://github.com/casey/filepack"
+rust-version = "1.100"
 
 [workspace.dependencies]
 axum = "0.8.9"

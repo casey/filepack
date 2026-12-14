@@ -5,8 +5,9 @@ set -euo pipefail
 which rg
 
 ! rg \
-  --glob !bin/forbid \
   --glob !CHANGELOG.md \
+  --glob !bin/forbid \
+  --glob !flake.lock \
   --ignore-case \
   'dbg!|todo' \
   .

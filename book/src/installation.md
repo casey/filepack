@@ -54,3 +54,12 @@ many machines share IP addresses. `install.sh` calls GitHub APIs in order to
 determine the latest version of `filepack` to install, and those API calls are
 rate-limited on a per-IP basis. To make `install.sh` more reliable in such
 circumstances, pass a specific tag to install with `--tag`.
+
+Nix
+---
+
+A Nix flake is available at `github:casey/filepack` and can be installed with:
+
+```sh
+nix profile add github:casey/filepack
+```
