@@ -140,6 +140,12 @@ pub enum Error {
     hash: Hash,
     source: TotalsError,
   },
+  #[snafu(display("invalid document `{path}`"))]
+  Document {
+    backtrace: Option<Backtrace>,
+    path: DisplayPath,
+    source: DocumentError,
+  },
   #[snafu(display("downloaded file hash mismatch: expected {expected} but got {actual}"))]
   DownloadHashMismatch {
     actual: Hash,

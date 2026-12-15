@@ -743,7 +743,7 @@ mod tests {
       title(
         "foo.jpg",
         &JpegBuilder::new()
-          .xmp(&xmp::packet(&[("x-default", "bar")]))
+          .xmp(xmp::packet(&[("x-default", "bar")]).as_bytes())
           .build(),
       )
       .unwrap(),

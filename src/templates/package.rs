@@ -141,6 +141,7 @@ impl Page for PackageHtml {
       .map(Media::ty)
     {
       Some(MediaType::Audio) => "Audio package",
+      Some(MediaType::Document) => "Document package",
       Some(MediaType::Image) => "Image package",
       Some(MediaType::Text) => "Text package",
       Some(MediaType::Video) => "Video package",
@@ -357,6 +358,98 @@ mod tests {
               <time datetime=PT0M1S>0:01</time>
             </li>
           </ol>
+        ",
+        directory = Hash::from(Fingerprint::EXAMPLE.parse::<Fingerprint>().unwrap()),
+        fingerprint = Fingerprint::EXAMPLE,
+      )),
+    );
+  }
+
+  #[test]
+  fn document() {
+    assert_eq!(
+      PackageHtml {
+        fingerprint: Fingerprint::EXAMPLE.parse().unwrap(),
+        identifier: PackageIdentifier::Fingerprint(Fingerprint::EXAMPLE.parse().unwrap()),
+        metadata: Some(Metadata {
+          media: Some(Media::Document {
+            items: vec![Item::test("foo.pdf"), Item::test("bar.pdf")],
+          }),
+          ..default()
+        }),
+        ..default()
+      }
+      .to_string(),
+      unindent(&format!(
+        "
+          <dl>
+            <div>
+              <dt>fingerprint</dt>
+              <dd>
+                <a href='/package/{fingerprint}'><code>{fingerprint}</code></a>
+
+              </dd>
+            </div>
+            <div>
+              <dt>size</dt>
+              <dd>
+                0 B
+
+              </dd>
+            </div>
+            <div>
+              <dt>files</dt>
+              <dd>
+                <a href='/directory/{directory}'>0 files</a>
+
+              </dd>
+            </div>
+            <div>
+              <dt>media</dt>
+              <dd>
+                <a href='/package/{fingerprint}/media'>document</a>
+
+              </dd>
+            </div>
+            <div>
+              <dt>documents</dt>
+              <dd>
+                2
+
+              </dd>
+            </div>
+            <div>
+              <dt>pages</dt>
+              <dd>
+                2
+
+              </dd>
+            </div>
+            <div>
+              <dt>format</dt>
+              <dd>
+                <ol role=list>
+            <li>
+              PDF
+
+            </li>
+          </ol>
+
+              </dd>
+            </div>
+          </dl>
+
+          <table>
+            <thead>
+              <tr>
+                <th>open</th>
+                <th>download</th>
+              </tr>
+            </thead>
+            <tbody>
+            </tbody>
+          </table>
+
         ",
         directory = Hash::from(Fingerprint::EXAMPLE.parse::<Fingerprint>().unwrap()),
         fingerprint = Fingerprint::EXAMPLE,

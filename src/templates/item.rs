@@ -14,6 +14,7 @@ impl ItemHtml {
   fn download_link(&self) -> String {
     let ty = match self.items() {
       Items::Audio(_) => "audio",
+      Items::Document(_) => "document",
       Items::Image(_) => "image",
       Items::Text(_) => "text",
       Items::Video(_) => "video",
@@ -59,7 +60,9 @@ impl Page for ItemHtml {
 
   fn open_graph_image(&self) -> Option<OpenGraphImage> {
     match self.items() {
-      Items::Audio(_) | Items::Text(_) => OpenGraphImage::artwork(&self.metadata, self.fingerprint),
+      Items::Audio(_) | Items::Document(_) | Items::Text(_) => {
+        OpenGraphImage::artwork(&self.metadata, self.fingerprint)
+      }
       Items::Image(items) => Some(OpenGraphImage::thumbnail(
         &self.metadata,
         &items[self.index].content,
@@ -439,6 +442,35 @@ mod tests {
 
     case(
       Metadata {
+        media: Some(Media::Document {
+          items: vec![Item {
+            content: Document::test("foo.pdf"),
+            title: Some("bar".parse().unwrap()),
+          }],
+        }),
+        ..default()
+      },
+      None,
+      format!(
+        "
+          <footer>
+            <hgroup>
+              <h1>bar</h1>
+              <p>
+                <a href=/package/{fingerprint}>
+                  <code>{fingerprint}</code>
+                </a>
+              </p>
+            </hgroup>
+            <a download href=/media/document/{fingerprint}/item/1><svg aria-hidden=true><use href=/static/icons.svg#download></use></svg> Download</a>
+          </footer>
+
+        "
+      ),
+    );
+
+    case(
+      Metadata {
         media: Some(Media::Image {
           items: vec![Item {
             content: Image {
@@ -680,6 +712,13 @@ mod tests {
         items: vec![Item::test("foo.flac")],
       },
       "Track 1 · Filepack",
+    );
+
+    case(
+      Media::Document {
+        items: vec![Item::test("foo.pdf")],
+      },
+      "Document 1 · Filepack",
     );
 
     case(

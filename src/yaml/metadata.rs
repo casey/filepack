@@ -59,7 +59,7 @@ impl Metadata {
     match media {
       Media::Image { items } => !items.is_empty(),
       Media::Video { items } => items.iter().any(|item| item.placeholder.is_some()),
-      Media::Audio { .. } | Media::Text { .. } | Media::Web => false,
+      Media::Audio { .. } | Media::Document { .. } | Media::Text { .. } | Media::Web => false,
     }
   }
 
@@ -85,6 +85,7 @@ impl Metadata {
     if let Some(media) = &media {
       match media {
         Media::Audio { items } => files += items.len().into_u64(),
+        Media::Document { items } => files += items.len().into_u64(),
         Media::Image { items } => files += items.len().into_u64(),
         Media::Text { items } => files += items.len().into_u64(),
         Media::Video { items } => {
@@ -161,6 +162,31 @@ mod tests {
             path: "bar.flac".parse().unwrap(),
           },
         ],
+      }),
+    );
+  }
+
+  #[test]
+  fn deserialize_media_document() {
+    let metadata = Metadata::deserialize(
+      crate::Metadata::YAML_FILENAME.as_ref(),
+      &unindent(
+        "
+          media:
+            type: document
+            items:
+              - path: foo.pdf
+        ",
+      ),
+    )
+    .unwrap();
+
+    assert_eq!(
+      metadata.media,
+      Some(Media::Document {
+        items: vec![Document {
+          path: "foo.pdf".parse().unwrap(),
+        }],
       }),
     );
   }
@@ -421,6 +447,7 @@ mod tests {
     case("title: foo", false);
     case("artwork: foo.png", true);
     case("media: {type: audio, items: [{path: foo.flac}]}", false);
+    case("media: {type: document, items: [{path: foo.pdf}]}", false);
     case("media: {type: image, items: []}", false);
     case("media: {type: image, items: [{path: foo.png}]}", true);
     case("media: {type: video, items: [{path: foo.mp4}]}", false);
@@ -697,6 +724,18 @@ mod tests {
         ..default()
       },
       "invalid path `foo.wav`: path must end in `.flac`, `.m4a`, or `.mp3`",
+    );
+
+    case(
+      Metadata {
+        media: Some(Media::Document {
+          items: vec![Document {
+            path: "foo.txt".parse().unwrap(),
+          }],
+        }),
+        ..default()
+      },
+      "invalid path `foo.txt`: path must end in `.pdf`",
     );
 
     case(

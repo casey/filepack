@@ -185,6 +185,44 @@ fn create_extracts_artwork_dimensions() {
 }
 
 #[test]
+fn create_extracts_document_items() {
+  Test::new()
+    .write("foo.pdf", PdfBuilder::new().pages(2).title("bar").build())
+    .write(
+      "filepack.yaml",
+      "
+        media:
+          type: document
+          items:
+            - path: foo.pdf
+      ",
+    )
+    .arg("create")
+    .success()
+    .arg("metadata")
+    .stdout(
+      r#"
+        {
+          "media": {
+            "type": "document",
+            "items": [
+              {
+                "content": {
+                  "format": "pdf",
+                  "pages": 2,
+                  "path": "foo.pdf"
+                },
+                "title": "bar"
+              }
+            ]
+          }
+        }
+      "#,
+    )
+    .success();
+}
+
+#[test]
 fn create_extracts_image_dimensions() {
   Test::new()
     .write("foo.png", image(2, 1, ImageFormat::Png))
@@ -902,6 +940,29 @@ fn create_rejects_flac_missing_track_total() {
       "
         error: invalid audio track `foo.flac`
                └─ missing `TRACKTOTAL` tag
+      ",
+    )
+    .failure();
+}
+
+#[test]
+fn create_rejects_invalid_documents() {
+  Test::new()
+    .write("foo.pdf", "bar")
+    .write(
+      "filepack.yaml",
+      "
+        media:
+          type: document
+          items:
+            - path: foo.pdf
+      ",
+    )
+    .arg("create")
+    .stderr(
+      "
+        error: invalid document `foo.pdf`
+               └─ failed to decode PDF
       ",
     )
     .failure();

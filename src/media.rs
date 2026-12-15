@@ -21,6 +21,13 @@ pub(crate) enum Media {
     #[n(1)]
     items: Vec<Item<Audio>>,
   },
+  /// Collection of document items.
+  #[n(5)]
+  Document {
+    /// Metadata describing the document items.
+    #[n(1)]
+    items: Vec<Item<Document>>,
+  },
   /// Collection of image items.
   #[n(1)]
   Image {
@@ -73,6 +80,12 @@ impl Media {
             .value("duration", DisplayDuration(Audio::sum_durations(items))),
           items,
         ),
+        Self::Document { items } => format(
+          builder
+            .value("documents", items.len())
+            .value("pages", Document::sum_pages(items)),
+          items,
+        ),
         Self::Image { items } => format(builder.value("images", items.len()), items),
         Self::Text { items } => format(builder.value("texts", items.len()), items),
         Self::Video { items } => format(
@@ -88,6 +101,7 @@ impl Media {
   pub(crate) fn items(&self) -> Option<Items> {
     match self {
       Self::Audio { items } => Some(Items::Audio(items)),
+      Self::Document { items } => Some(Items::Document(items)),
       Self::Image { items } => Some(Items::Image(items)),
       Self::Text { items } => Some(Items::Text(items)),
       Self::Video { items } => Some(Items::Video(items)),

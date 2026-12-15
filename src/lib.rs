@@ -67,6 +67,10 @@ use {
     display_path::DisplayPath,
     display_private_key::DisplayPrivateKey,
     display_sample_rate::DisplaySampleRate,
+    document::Document,
+    document_error::DocumentError,
+    document_format::DocumentFormat,
+    document_metadata::DocumentMetadata,
     domain::Domain,
     ed25519_signature::Ed25519Signature,
     embedded_image::EmbeddedImage,
@@ -149,6 +153,7 @@ use {
     passkey_error::PasskeyError,
     path_error::PathError,
     path_extractor::PathExtractor,
+    pdf_decoder::PdfDecoder,
     percent_encode::PercentEncode,
     private_key_error::PrivateKeyError,
     progress_bar::ProgressBar,
@@ -234,6 +239,7 @@ use {
     backtrace::{Backtrace, BacktraceStatus},
     borrow::Borrow,
     borrow::Cow,
+    char::DecodeUtf16Error,
     cmp::Ordering,
     collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque},
     env,
@@ -316,6 +322,7 @@ pub use self::{
   package_identifier::PackageIdentifier,
   page::Page,
   page_context::PageContext,
+  pdf_builder::PdfBuilder,
   png_builder::PngBuilder,
   private_key::PrivateKey,
   public_key::PublicKey,
@@ -394,6 +401,10 @@ mod display_millis;
 mod display_path;
 mod display_private_key;
 mod display_sample_rate;
+mod document;
+mod document_error;
+mod document_format;
+mod document_metadata;
 mod domain;
 mod ed25519_signature;
 mod embedded_image;
@@ -495,6 +506,8 @@ pub mod passkey;
 mod passkey_error;
 mod path_error;
 mod path_extractor;
+mod pdf_builder;
+mod pdf_decoder;
 mod percent_encode;
 mod png_builder;
 mod private_key;

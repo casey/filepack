@@ -10,7 +10,7 @@
 %% }
 {{ Trusted(InfoHtml(&self.info())) }}
 %% if let Some(media) = self.metadata.as_ref().and_then(|metadata| metadata.media.as_ref())
-%%   && !matches!(media, Media::Web)
+%%   && !matches!(media, Media::Document { .. } | Media::Web)
 %% {
 %%   match media {
 %%     Media::Audio { items } => {
@@ -71,7 +71,7 @@
 %%       }
 </ol>
 %%     }
-%%     Media::Web => unreachable!(),
+%%     Media::Document { .. } | Media::Web => unreachable!(),
 %%   }
 %% } else {
 {{ Trusted(DirectoryTableHtml(&self.directory)) }}

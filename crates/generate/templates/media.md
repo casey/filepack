@@ -83,6 +83,37 @@ exiftool \
   foo.m4a
 ```
 %%     }
+%%     MediaType::Document => {
+
+Document
+--------
+
+A collection of documents.
+
+### Formats
+
+{{ FormatsMd { formats: &self.media_formats[ty] } }}
+
+### Tags
+
+PDF titles are read from the document information dictionary `Title` and the XMP
+`dc:title`.
+
+### Tagging
+
+PDFs may be tagged with [ExifTool](https://exiftool.org/):
+
+```sh
+exiftool -overwrite_original -Title=foo foo.pdf
+```
+
+Encrypted PDFs are rejected. Encryption may be removed with
+[qpdf](https://github.com/qpdf/qpdf):
+
+```sh
+qpdf --decrypt encrypted.pdf decrypted.pdf
+```
+%%     }
 %%     MediaType::Image => {
 
 Image

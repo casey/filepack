@@ -3,6 +3,7 @@
 <img src=/artwork/{{ self.fingerprint }}>
 <audio autofocus controls src=/media/audio/{{ self.fingerprint }}/item/{{ Ordinal(self.index) }}></audio>
 %%   }
+%%   Items::Document(_) => {}
 %%   Items::Image(items) => {
 %%     let dimensions = items[self.index].content.oriented_dimensions();
 <img src=/media/image/{{ self.fingerprint }}/item/{{ Ordinal(self.index) }} width={{ dimensions.width }} height={{ dimensions.height }}>
