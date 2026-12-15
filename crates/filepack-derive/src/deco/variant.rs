@@ -17,11 +17,13 @@ impl Variant {
       ));
     }
 
-    let fields = self
+    let mut fields = self
       .fields
       .iter()
       .map(Field::parse)
       .collect::<Result<Vec<ParsedField>>>()?;
+
+    fields.sort_by_key(|field| field.n);
 
     validate_numbers(1, fields.iter().map(|field| (field.ident, field.n)))?;
 

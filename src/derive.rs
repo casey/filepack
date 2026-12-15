@@ -453,6 +453,30 @@ fn enum_named_field_optional() {
 }
 
 #[test]
+fn enum_out_of_order() {
+  /// Foo.
+  #[derive(Debug, Decode, Encode, PartialEq)]
+  enum Foo {
+    /// Bar.
+    #[n(1)]
+    Bar {
+      /// Baz.
+      #[n(2)]
+      baz: u64,
+      /// Qux.
+      #[n(1)]
+      qux: u64,
+    },
+    /// Quux.
+    #[n(0)]
+    Quux,
+  }
+
+  assert_deco(Foo::Bar { baz: 3, qux: 4 }, "86018401040203");
+  assert_deco(Foo::Quux, "00");
+}
+
+#[test]
 fn enum_round_trip() {
   /// Foo.
   #[derive(Debug, Decode, Encode, PartialEq)]
@@ -1171,6 +1195,22 @@ fn strict() {
       strict: true
     }),
   );
+}
+
+#[test]
+fn struct_out_of_order() {
+  /// Foo.
+  #[derive(Debug, Decode, Encode, PartialEq)]
+  struct Foo {
+    /// Bar.
+    #[n(2)]
+    bar: u64,
+    /// Baz.
+    #[n(1)]
+    baz: u64,
+  }
+
+  assert_deco(Foo { bar: 3, baz: 4 }, "8401040203");
 }
 
 #[test]

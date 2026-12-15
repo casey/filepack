@@ -496,10 +496,12 @@ impl Input {
       ));
     }
 
-    let fields = data
+    let mut fields = data
       .into_iter()
       .map(Field::parse)
       .collect::<Result<Vec<ParsedField>>>()?;
+
+    fields.sort_by_key(|field| field.n);
 
     validate_numbers(1, fields.iter().map(|field| (field.ident, field.n)))?;
 
@@ -507,7 +509,7 @@ impl Input {
   }
 
   fn parse_variants(&self) -> Result<Vec<ParsedVariant>> {
-    let variants = self
+    let mut variants = self
       .data
       .as_ref()
       .take_enum()
@@ -515,6 +517,8 @@ impl Input {
       .into_iter()
       .map(Variant::parse)
       .collect::<Result<Vec<ParsedVariant>>>()?;
+
+    variants.sort_by_key(|variant| variant.n);
 
     validate_numbers(0, variants.iter().map(|variant| (variant.ident, variant.n)))?;
 
@@ -895,6 +899,23 @@ mod tests {
         }
       },
       "`#[n]` attributes must be contiguous starting from 0: expected 0, found 1",
+    );
+
+    case(
+      &syn::parse_quote! {
+        enum Foo {
+          /// Bar.
+          #[n(0)]
+          Bar,
+          /// Baz.
+          #[n(1)]
+          Baz,
+          /// Qux.
+          #[n(0)]
+          Qux,
+        }
+      },
+      "duplicate `#[n(0)]` attribute",
     );
   }
 
