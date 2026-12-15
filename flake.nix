@@ -109,6 +109,7 @@
       checks = forAllSystems (
         system: pkgs: {
           filepack = self.packages.${system}.filepack.overrideAttrs {
+            CARGO_PROFILE_DEV_DEBUG = 0;
             dontBuild = true;
             installPhase = "touch $out";
           };
