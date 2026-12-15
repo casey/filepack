@@ -182,7 +182,20 @@ update-flake-lock:
   podman run \
     --env 'NIX_CONFIG=experimental-features = nix-command flakes' \
     --rm \
-    --volume {{ justfile_directory() }}:/src \
+    --volume "$PWD":/src \
     --workdir /src \
     docker.io/nixos/nix \
     sh -c 'git config --global --add safe.directory /src && nix flake update'
+
+nix-test:
+  podman run \
+    --env 'NIX_CONFIG=experimental-features = nix-command flakes' \
+    --init \
+    --privileged \
+    --rm \
+    --volume "$PWD":/src \
+    --workdir /src \
+    docker.io/nixos/nix \
+    sh -c 'git config --global --add safe.directory /src && \
+           exec nix flake check --no-update-lock-file --print-build-logs \
+           --option sandbox true --option sandbox-fallback false'

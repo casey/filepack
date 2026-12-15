@@ -231,10 +231,7 @@ impl Test {
     }
 
     if !self.env.contains_key("FILEPACK_ACME_DIRECTORY") {
-      command.env(
-        "FILEPACK_ACME_DIRECTORY",
-        rustls_acme::acme::LETS_ENCRYPT_STAGING_DIRECTORY,
-      );
+      command.env("FILEPACK_ACME_DIRECTORY", &*ACME_DIRECTORY);
     }
 
     for (key, value) in &self.env {
