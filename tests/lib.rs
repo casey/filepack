@@ -98,6 +98,12 @@ const PRIVATE_KEY: &str = concat!(
 
 const PUBLIC_KEY: &str = "public1d79b36defbee7c1d26099c9e28f849f1f0dceb6e0217b83c87f5cff6fd8c4fc8";
 
+static ACME_DIRECTORY: LazyLock<String> =
+  LazyLock::new(|| format!("https://{}", ACME_LISTENER.local_addr().unwrap()));
+
+static ACME_LISTENER: LazyLock<TcpListener> =
+  LazyLock::new(|| TcpListener::bind("127.0.0.1:0").unwrap());
+
 static RUNTIME: LazyLock<Runtime> = LazyLock::new(|| Runtime::new().unwrap());
 
 fn add_parent(path: &Utf8Path) -> Revision {

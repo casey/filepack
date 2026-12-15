@@ -26,6 +26,7 @@
       package =
         {
           aws-lc,
+          cacert,
           file,
           installShellFiles,
           lib,
@@ -64,7 +65,10 @@
 
           buildInputs = [ aws-lc ];
 
-          nativeCheckInputs = [ file ];
+          nativeCheckInputs = [
+            cacert
+            file
+          ];
 
           checkType = "debug";
 
