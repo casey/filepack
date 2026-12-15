@@ -148,6 +148,9 @@ impl Metadata {
         Media::Audio { items } => {
           files.extend(items.iter().map(|audio| audio.path().into()));
         }
+        Media::Document { items } => {
+          files.extend(items.iter().map(|document| document.path().into()));
+        }
         Media::Image { items } => {
           files.extend(items.iter().map(|image| image.path().into()));
         }
@@ -472,6 +475,24 @@ mod tests {
       vec![
         "foo.flac".parse::<RelativePath>().unwrap(),
         "bar.flac".parse().unwrap(),
+      ],
+    );
+  }
+
+  #[test]
+  fn files_include_documents() {
+    let metadata = Metadata {
+      media: Some(Media::Document {
+        items: vec![Item::test("foo.pdf"), Item::test("bar.pdf")],
+      }),
+      ..default()
+    };
+
+    assert_eq!(
+      metadata.files(),
+      vec![
+        "foo.pdf".parse::<RelativePath>().unwrap(),
+        "bar.pdf".parse().unwrap(),
       ],
     );
   }

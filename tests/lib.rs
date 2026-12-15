@@ -8,9 +8,9 @@ use {
   filepack::{
     Decode, DecodeOptions, Decoded, Decoder, Directory, DirectoryExt, Encode, Encoder, Entry,
     Fingerprint, FlacBuilder, Hash, Loader, MagicType, Manifest, Metadata, Mp3Builder, Mp4Builder,
-    NonEmptyOrderedSet, OptionExt, PackageIdentifier, Page, PageContext, PngBuilder, PrivateKey,
-    PublicKey, Reference, Revision, ServerState, State, Totals, api, gradient, gradient_alpha, hex,
-    passkey,
+    NonEmptyOrderedSet, OptionExt, PackageIdentifier, Page, PageContext, PdfBuilder, PngBuilder,
+    PrivateKey, PublicKey, Reference, Revision, ServerState, State, Totals, api, gradient,
+    gradient_alpha, hex, passkey,
     templates::{DirectoryHtml, PackageHtml},
   },
   image::{DynamicImage, ImageFormat},

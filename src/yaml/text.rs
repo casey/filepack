@@ -1,6 +1,6 @@
 use super::*;
 
-/// Text file media item.
+/// Text media item.
 #[derive(Debug, Deserialize, PartialEq, Json)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Text {

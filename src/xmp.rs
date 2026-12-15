@@ -47,8 +47,7 @@ fn expect(
   }
 }
 
-#[cfg(test)]
-pub(crate) fn packet(items: &[(&str, &str)]) -> Vec<u8> {
+pub(crate) fn packet(items: &[(&str, &str)]) -> String {
   use fmt::Write;
 
   let mut list = String::new();
@@ -70,7 +69,6 @@ pub(crate) fn packet(items: &[(&str, &str)]) -> Vec<u8> {
       </x:xmpmeta>
     "#
   )
-  .into_bytes()
 }
 
 pub(crate) fn title(data: &[u8]) -> Result<Option<String>, XmpError> {
@@ -148,7 +146,7 @@ mod tests {
     #[track_caller]
     fn case(items: &[(&str, &str)], expected: Result<Option<&str>, &str>) {
       assert_eq!(
-        xmp::title(&xmp::packet(items)).map_err(|err| err.to_string()),
+        xmp::title(xmp::packet(items).as_bytes()).map_err(|err| err.to_string()),
         expected
           .map(|title| title.map(String::from))
           .map_err(String::from),

@@ -29,14 +29,14 @@ Content
 First select the content that you want to package.
 
 Content of any kind may be packaged, but Filepack supports media-specific
-metadata for audio, images, and video. This metadata enables features like audio
-playback, video playback, and image previews. Check out [Media](media.md) for
-supported media types and file formats.
+metadata for audio, documents, images, and video. This metadata enables features
+like audio playback, video playback, and image previews. Check out
+[Media](media.md) for supported media types and file formats.
 
-If you're packaging a type of media that is not yet supported, such as a PDF,
-font, or ROM, or an unsupported file type, please
-[open an issue!](https://github.com/casey/filepack/issues/new) Filepack aims to
-support every form of media imaginable.
+If you're packaging a type of media that is not yet supported, such as an
+executable, font, or ROM, or an unsupported file type within an existing media
+type, please [open an issue!](https://github.com/casey/filepack/issues/new)
+Filepack aims to support every form of media imaginable.
 
 Layout
 ------

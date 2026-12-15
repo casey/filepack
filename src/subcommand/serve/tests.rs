@@ -3480,6 +3480,36 @@ fn media_audio_item_response() {
 }
 
 #[test]
+fn media_document_item_response() {
+  let server = TestServer::new();
+
+  let fingerprint = PackageBuilder::new()
+    .metadata(&Metadata {
+      media: Some(Media::Document {
+        items: vec![Item::test("foo.pdf")],
+      }),
+      ..default()
+    })
+    .file("foo.pdf", b"bar")
+    .upload(&server);
+
+  server
+    .get(format!("/media/document/{fingerprint}/item/1"))
+    .assert_header(
+      header::CONTENT_DISPOSITION,
+      "attachment; filename*=UTF-8''foo.pdf",
+    )
+    .assert_header(
+      header::CONTENT_SECURITY_POLICY,
+      "sandbox, frame-ancestors 'self'",
+    )
+    .assert_header(header::CONTENT_TYPE, "application/octet-stream")
+    .assert_header(header::ETAG, format!("\"{}\"", Hash::bytes(b"bar")))
+    .assert_body("bar")
+    .send();
+}
+
+#[test]
 fn media_image_item_out_of_range() {
   let server = TestServer::new();
 

@@ -198,6 +198,7 @@ impl Reference {
         .collect(),
       media_formats: [
         (MediaType::Audio, media_formats::<AudioFormat>()),
+        (MediaType::Document, media_formats::<DocumentFormat>()),
         (MediaType::Image, media_formats::<ImageFormat>()),
         (MediaType::Text, media_formats::<TextFormat>()),
         (MediaType::Video, media_formats::<VideoFormat>()),
